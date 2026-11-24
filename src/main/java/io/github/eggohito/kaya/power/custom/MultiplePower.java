@@ -29,6 +29,7 @@ import org.quiltmc.parsers.json.JsonFormat;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
@@ -41,7 +42,7 @@ public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties p
 	private static final MapCodec<Power> DISALLOWED_MULTIPLE_CODEC = Type.CODEC.validate(MultiplePower::validateSubPowerType).dispatchMap(TYPE_KEY, Power::getType, Type::mapCodec);
 	private static final MapCodec<PowerHolder<?>> DISALLOWED_MULTIPLE_HOLDER_CODEC = PowerHolder.mapCodec(DISALLOWED_MULTIPLE_CODEC);
 
-	private static final MapCodec<Map<String, PowerHolder<?>>> MAP_SUB_POWERS_CODEC = MapCodec.assumeMapUnsafe(CodecUtil.filteredUnboundedMapCodec(Codec.STRING.validate(MultiplePower::validateSubPowerName), DISALLOWED_MULTIPLE_HOLDER_CODEC.codec(), Predicate.not(MultiplePower::isFieldIgnored)));
+	private static final MapCodec<Map<String, PowerHolder<?>>> MAP_SUB_POWERS_CODEC = MapCodec.assumeMapUnsafe(CodecUtil.filteredUnboundedMapCodec(Codec.STRING.validate(MultiplePower::validateAndIgnoreIfNecessary), DISALLOWED_MULTIPLE_HOLDER_CODEC.codec(), Predicate.not(MultiplePower::isFieldIgnored)));
 	private static final MapCodec<ImmutableSet<PowerHolder<?>>> SUB_POWERS_CODEC = MAP_SUB_POWERS_CODEC.xmap(
 		map -> {
 
@@ -112,23 +113,33 @@ public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties p
 	@ApiStatus.Internal
 	public static void preProcessSubPowers(ResourceLocation id, JsonWithSource jsonWithSource, String directoryPath, DynamicOps<JsonElement> ops) {
 
-		if (!(jsonWithSource.json() instanceof JsonObject powerJson) || !Type.CODEC.parse(ops, powerJson.get(TYPE_KEY)).mapOrElse(KayaPowerTypes.MULTIPLE::equals, error -> false)) {
+		if (!(jsonWithSource.json() instanceof JsonObject powerJson)) {
 			return;
 		}
 
-		Map<String, JsonElement> powerJsonMap = powerJson.asMap();
+		Type<?> type = Type.CODEC.parse(ops, powerJson.get(TYPE_KEY))
+			.result()
+			.orElse(null);
+
+		if (!Objects.equals(type, KayaPowerTypes.MULTIPLE)) {
+			return;
+		}
+
 		JsonObject copy = powerJson.deepCopy();
+		powerJson.asMap().clear();
 
-		powerJsonMap.clear();
-		copy.asMap().forEach((key, value) -> {
+		for (var entry : copy.asMap().entrySet()) {
 
-			if (value instanceof JsonObject jsonObject && !isFieldIgnored(key) && MiscUtil.isResourceConditionFulfilled(id, jsonObject, directoryPath, ops)) {
-				jsonObject.addProperty(PowerHolder.ID_KEY, id + String.valueOf(PowerIdentifier.SEPARATOR) + key);
+			String key = entry.getKey();
+			JsonElement value = entry.getValue();
+
+			if (!isFieldIgnored(key) && value instanceof JsonObject subPowerJson && MiscUtil.isResourceConditionFulfilled(id, value, directoryPath, ops)) {
+				subPowerJson.addProperty(PowerHolder.ID_KEY, id + String.valueOf(PowerIdentifier.SEPARATOR) + key);
 			}
 
 			powerJson.add(key, value);
 
-		});
+		}
 
 	}
 
@@ -176,6 +187,12 @@ public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties p
 
 	public static DataResult<Power> validateSubPower(Power power) {
 		return validateSubPowerType(power.getType()).map(ignored -> power);
+	}
+
+	private static DataResult<String> validateAndIgnoreIfNecessary(String name) {
+		return isFieldIgnored(name)
+			? DataResult.success(name)
+			: validateSubPowerName(name);
 	}
 
 	public static final class Config extends AbstractJsonCodecConfig<Config> {
