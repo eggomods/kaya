@@ -81,4 +81,10 @@ public record ModifyModelColorSelfPower(Color color, Properties properties) impl
 
 	}
 
+	public static int modifyArm(@Nullable Entity rendered, int color) {
+		return rendered != null
+			? modify(null, rendered, color)
+			: color;
+	}
+
 }

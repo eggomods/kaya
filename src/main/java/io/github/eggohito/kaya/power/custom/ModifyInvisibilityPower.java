@@ -26,9 +26,6 @@ public record ModifyInvisibilityPower(Condition invisibleToCondition, BooleanPro
 
 	public static final ClearableVisitor<Instance> VISITOR = ClearableVisitor.createThreadLocalized();
 
-	public static final BiPredicate<ModifyInvisibilityPower.Instance, Context> RENDER_OUTLINE = ModifyInvisibilityPower.Instance::isActiveAndShouldRenderOutline;
-	public static final BiPredicate<ModifyInvisibilityPower.Instance, Context> RENDER_ARMOR = ModifyInvisibilityPower.Instance::isActiveAndShouldRenderArmor;
-
 	public static final MapCodec<ModifyInvisibilityPower> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 		Condition.CODEC.optionalFieldOf("invisible_to_condition", new ConstantCondition(true)).forGetter(ModifyInvisibilityPower::invisibleToCondition),
 		BooleanProvider.CODEC.optionalFieldOf("render_armor", new ConstantBooleanProvider(true)).forGetter(ModifyInvisibilityPower::renderArmor),
@@ -80,16 +77,22 @@ public record ModifyInvisibilityPower(Condition invisibleToCondition, BooleanPro
 				&& power.invisibleToCondition().test(context.forChild(".invisible_to_condition"));
 		}
 
-		public boolean isActiveAndShouldRenderArmor(Context context) {
-			return this.isActive(context)
-				&& power.renderArmor().getBoolean(context.forChild(".render_armor"));
+		protected boolean shouldRenderArmor(Context context) {
+			return power.renderArmor().getBoolean(context.forChild(".render_armor"));
 		}
 
-		public boolean isActiveAndShouldRenderOutline(Context context) {
-			return this.isActive(context)
-				&& power.renderOutline().getBoolean(context.forChild(".render_outline"));
+		protected boolean shouldRenderOutline(Context context) {
+			return power.renderOutline().getBoolean(context.forChild(".render_outline"));
 		}
 
+	}
+
+	public static boolean shouldHideOutline(Entity holder, @Nullable Entity viewer) {
+		return modify(holder, viewer, (instance, context) -> instance.isActive(context) && !instance.shouldRenderOutline(context), () -> false);
+	}
+
+	public static boolean shouldHideArmor(Entity holder, @Nullable Entity viewer) {
+		return modify(holder, viewer, (instance, context) -> instance.isActive(context) && !instance.shouldRenderArmor(context), () -> false);
 	}
 
 	public static boolean modify(Entity holder, @Nullable Entity viewer, BiPredicate<Instance, Context> tester, BooleanSupplier defaultValue) {
