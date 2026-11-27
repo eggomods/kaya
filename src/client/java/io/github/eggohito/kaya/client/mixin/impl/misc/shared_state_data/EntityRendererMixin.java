@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.client.mixin.impl.misc.render_cache;
+package io.github.eggohito.kaya.client.mixin.impl.misc.shared_state_data;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.renderer.entity.EntityRenderer;

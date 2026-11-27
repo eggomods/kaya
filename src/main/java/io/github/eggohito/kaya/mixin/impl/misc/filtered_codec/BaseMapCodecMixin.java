@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.mixin.impl.misc.filterable_unbounded_map;
+package io.github.eggohito.kaya.mixin.impl.misc.filtered_codec;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.sugar.Cancellable;

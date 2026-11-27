@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.mixin.impl.misc.server_access;
+package io.github.eggohito.kaya.mixin.impl.misc.command_storage_extension;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

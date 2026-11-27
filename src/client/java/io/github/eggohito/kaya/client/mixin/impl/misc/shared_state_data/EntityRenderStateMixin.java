@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.client.mixin.impl.misc.render_cache;
+package io.github.eggohito.kaya.client.mixin.impl.misc.shared_state_data;
 
 import io.github.eggohito.kaya.client.duck.EntityRenderCache;
 import io.github.eggohito.kaya.client.duck.KayaSharedStateData;

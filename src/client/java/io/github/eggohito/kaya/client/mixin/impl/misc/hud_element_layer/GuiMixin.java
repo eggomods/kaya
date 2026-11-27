@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.client.mixin.impl.misc.hud_renderer;
+package io.github.eggohito.kaya.client.mixin.impl.misc.hud_element_layer;
 
 import io.github.eggohito.kaya.client.hud.HudElementLayer;
 import io.github.eggohito.kaya.client.mixin.access.LayeredDrawAccessor;
