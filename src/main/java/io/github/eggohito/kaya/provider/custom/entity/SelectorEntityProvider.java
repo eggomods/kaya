@@ -7,6 +7,7 @@ import io.github.eggohito.kaya.codec.KayaCodecs;
 import io.github.eggohito.kaya.codec.KayaStreamCodecs;
 import io.github.eggohito.kaya.config.KayaCommonConfig;
 import io.github.eggohito.kaya.context.Context;
+import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.registry.provider.KayaEntityProviderTypes;
 import io.github.eggohito.kaya.util.ParsedArgument;
 import net.minecraft.commands.CommandSource;
@@ -63,6 +64,12 @@ public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) im
 
 		return Optional.empty();
 
+	}
+
+	@Override
+	public void validate(ContextValidator validator) {
+		EntityProvider.super.validate(validator);
+		selector().validate(validator.forChild(".selector"));
 	}
 
 }

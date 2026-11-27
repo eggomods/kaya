@@ -1,12 +1,12 @@
 package io.github.eggohito.kaya.tag.manager;
 
 import com.google.common.collect.ImmutableSetMultimap;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.event.TagsBuilt;
 import io.github.eggohito.kaya.mixin.access.TagEntryAccessor;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdateNestedTagPacket;
 import io.github.eggohito.kaya.tag.NestedTag;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
@@ -36,7 +36,7 @@ public class ServerNestedTagManager implements NestedTagManager {
 
 	@Override
 	public void init() {
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) -> this.send(player));
+		ServerResourceLoadingEvents.RELOAD.register((player, joined) -> this.send(player));
 	}
 
 	private <T> NestedTag<T> create(ResourceKey<? extends Registry<T>> registryKey) {

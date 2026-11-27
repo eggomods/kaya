@@ -15,8 +15,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.serialization.*;
 import io.github.eggohito.kaya.Kaya;
+import io.github.eggohito.kaya.duck.internal.RegistriesHolder;
 import io.github.eggohito.kaya.mixin.access.RegistryOpsAccessor;
-import io.github.eggohito.kaya.mixin.access.ReloadableServerRegistriesAccessor;
 import io.github.eggohito.kaya.mixin.access.ServerPlayerAccessor;
 import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
@@ -203,7 +203,7 @@ public class MiscUtil {
 	}
 
 	public static HolderLookup.Provider getRegistries(ReloadableServerResources resources) {
-		return ((ReloadableServerRegistriesAccessor.HolderAccessor) resources.fullRegistries()).getRegistries();
+		return ((RegistriesHolder) resources).kaya$getRegistries();
 	}
 
 	public static DataResult<CompoundTag> asCompoundTag(Tag tag) {

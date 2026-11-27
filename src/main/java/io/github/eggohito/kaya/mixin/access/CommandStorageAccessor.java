@@ -12,9 +12,6 @@ import java.util.Map;
 @Mixin(CommandStorage.class)
 public interface CommandStorageAccessor {
 
-	@Accessor
-	Map<String, CommandStorage.Container> getNamespaces();
-
 	@Nullable
 	@Invoker
 	CommandStorage.Container callGetContainer(String namespace);
