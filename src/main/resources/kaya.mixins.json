@@ -24,6 +24,7 @@
 		"access.TagParserAccessor",
 		"access.TranslatableContentsAccessor",
 		"access.UseOnContextAccessor",
+		"access.WorldDimensionsAccessor",
 		"impl.action.custom.explode.ServerExplosionMixin",
 		"impl.command.condition.ExecuteCommandMixin",
 		"impl.command.storage_holder.MinecraftServerMixin",

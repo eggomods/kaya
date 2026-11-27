@@ -12,6 +12,7 @@ import io.github.eggohito.kaya.codec.KayaStreamCodecs;
 import io.github.eggohito.kaya.config.AbstractJsonCodecConfig;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidator;
+import io.github.eggohito.kaya.mixin.access.WorldDimensionsAccessor;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.custom.misc.PrioritizedPower;
 import io.github.eggohito.kaya.registry.KayaPowerTypes;
@@ -36,6 +37,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.portal.TeleportTransition;
@@ -83,9 +85,19 @@ public record ModifyPlayerSpawnPower(ResourceKey<Level> dimension, Optional<Eith
 	@Override
 	public void validate(ContextValidator validator) {
 		PrioritizedPower.super.validate(validator);
-		RegistryUtil.validateKey(validator.forChild(".dimension"), this.dimension());
-		this.biome().ifPresent(biome -> RegistryUtil.validateKeyOrTag(validator.forChild(".biome"), biome));
-		this.structure().ifPresent(structure -> RegistryUtil.validateKeyOrTag(validator.forChild(".structure"), structure));
+		validateDimension(validator.forChild(".dimension"));
+		biome().ifPresent(biome -> RegistryUtil.validateKeyOrTag(validator.forChild(".biome"), biome));
+		structure().ifPresent(structure -> RegistryUtil.validateKeyOrTag(validator.forChild(".structure"), structure));
+	}
+
+	private void validateDimension(ContextValidator validator) {
+
+		ResourceKey<LevelStem> dimensionStem = Registries.levelToLevelStem(this.dimension());
+
+		if (!WorldDimensionsAccessor.kaya$getBuiltinOrder().contains(dimensionStem)) {
+			RegistryUtil.validateKey(validator, this.dimension());
+		}
+
 	}
 
 	public static class Instance extends Power.Instance<ModifyPlayerSpawnPower> {
