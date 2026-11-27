@@ -3,9 +3,9 @@ package io.github.eggohito.kaya.network;
 import io.github.eggohito.kaya.duck.internal.CommandStorageHolder;
 import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
 import io.github.eggohito.kaya.network.packet.HandshakePacket;
-import io.github.eggohito.kaya.network.packet.clientbound.ClientboundPowerRecipeDisplaysUpdatePacket;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdateCommandStoragePacket;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowerDataPacket;
+import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowerRecipeDisplays;
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -23,7 +23,7 @@ public final class KayaClientboundPacketListener {
 		ClientPlayConnectionEvents.INIT.register((handler, client) -> {
 			ClientPlayNetworking.registerReceiver(ClientboundUpdateCommandStoragePacket.TYPE, (payload, context) -> payload.handle((CommandStorageHolder) context.client()));
 			ClientPlayNetworking.registerReceiver(ClientboundUpdatePowerDataPacket.TYPE, (payload, context) -> payload.handle(context.player().level()));
-			ClientPlayNetworking.registerReceiver(ClientboundPowerRecipeDisplaysUpdatePacket.TYPE, (payload, context) -> payload.handle((PowerRecipeDisplayHolder) context.client()));
+			ClientPlayNetworking.registerReceiver(ClientboundUpdatePowerRecipeDisplays.TYPE, (payload, context) -> payload.handle((PowerRecipeDisplayHolder) context.client()));
 		});
 
 	}

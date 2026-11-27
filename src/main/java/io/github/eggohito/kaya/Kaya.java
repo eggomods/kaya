@@ -135,7 +135,7 @@ public final class Kaya implements ModInitializer {
 		);
 
 		ServerResourceLoadingEvents.RELOAD.register((player, joined) ->
-			((PowerRecipeDisplayHolder) player.server.getRecipeManager()).kaya$sendAll(player)
+			((PowerRecipeDisplayHolder) player.server.getRecipeManager()).kaya$sync(player)
 		);
 
 		ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((server, resourceManager) -> {
