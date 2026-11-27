@@ -1,20 +1,22 @@
 classTweaker v1 named
-extendable  method	net/minecraft/network/chat/contents/TranslatableContents    decompose       ()V
-accessible	field	net/minecraft/network/chat/contents/TranslatableContents	decomposedWith  Lnet/minecraft/locale/Language;
-accessible	field	net/minecraft/network/chat/contents/TranslatableContents	decomposedParts Ljava/util/List;
-accessible	method	net/minecraft/util/ProblemReporter$Collector                <init>          (Lcom/google/common/collect/Multimap;Ljava/util/function/Supplier;)V
-accessible	class	net/minecraft/world/level/storage/CommandStorage$Container
-accessible	class	net/minecraft/server/MinecraftServer$ReloadableResources
-accessible	class	net/minecraft/server/commands/ExecuteCommand$CommandPredicate
-accessible	method	net/minecraft/util/ARGB                                     from8BitChannel	(I)F
-accessible	class	net/minecraft/tags/TagLoader$SortingEntry
-mutable     field	net/minecraft/world/entity/player/StackedItemContents       raw             Lnet/minecraft/world/entity/player/StackedContents;
-accessible	field	net/minecraft/world/entity/player/StackedItemContents	    raw             Lnet/minecraft/world/entity/player/StackedContents;
-accessible  class   net/minecraft/client/resources/model/AtlasSet$AtlasEntry
-accessible  class   net/minecraft/util/random/WeightedList$Selector
-accessible  class   net/minecraft/resources/RegistryOps$HolderLookupAdapter
+extendable method net/minecraft/network/chat/contents/TranslatableContents decompose ()V
+accessible field net/minecraft/network/chat/contents/TranslatableContents decomposedWith Lnet/minecraft/locale/Language;
+accessible field net/minecraft/network/chat/contents/TranslatableContents decomposedParts Ljava/util/List;
+accessible method net/minecraft/util/ProblemReporter$Collector <init> (Lcom/google/common/collect/Multimap;Ljava/util/function/Supplier;)V
+accessible class net/minecraft/world/level/storage/CommandStorage$Container
+accessible class net/minecraft/server/MinecraftServer$ReloadableResources
+accessible class net/minecraft/server/commands/ExecuteCommand$CommandPredicate
+accessible method net/minecraft/util/ARGB from8BitChannel (I)F
+accessible class net/minecraft/tags/TagLoader$SortingEntry
+mutable field net/minecraft/world/entity/player/StackedItemContents raw Lnet/minecraft/world/entity/player/StackedContents;
+accessible field net/minecraft/world/entity/player/StackedItemContents raw Lnet/minecraft/world/entity/player/StackedContents;
+accessible class net/minecraft/client/resources/model/AtlasSet$AtlasEntry
+accessible class net/minecraft/util/random/WeightedList$Selector
+accessible class net/minecraft/resources/RegistryOps$HolderLookupAdapter
+accessible class net/minecraft/commands/arguments/item/ItemPredicateArgument$Context
+accessible method net/minecraft/commands/arguments/item/ItemPredicateArgument$Context <init> (Lnet/minecraft/core/HolderLookup$Provider;)V
 
-transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState    io/github/eggohito/kaya/client/duck/EntityRenderCache
-transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState    io/github/eggohito/kaya/client/duck/KayaSharedStateData
-transitive-inject-interface net/minecraft/util/random/WeightedList                          io/github/eggohito/kaya/duck/WeightedExtension<TE;>
-transitive-inject-interface net/minecraft/world/entity/Entity                               io/github/eggohito/kaya/duck/MovingEntity
+transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState io/github/eggohito/kaya/client/duck/EntityRenderCache
+transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState io/github/eggohito/kaya/client/duck/KayaSharedStateData
+transitive-inject-interface net/minecraft/util/random/WeightedList io/github/eggohito/kaya/duck/WeightedExtension<TE;>
+transitive-inject-interface net/minecraft/world/entity/Entity io/github/eggohito/kaya/duck/MovingEntity

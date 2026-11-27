@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) implements EntityProvider {
 
@@ -54,15 +55,9 @@ public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) im
 			.withSource(KayaCommonConfig.INSTANCE.command.get().showOutput() ? server : CommandSource.NULL)
 			.withPermission(KayaCommonConfig.INSTANCE.command.get().permissionLevel());
 
-		try {
-			return Optional.of(selector().argument().findSingleEntity(source));
-		}
-
-		catch (CommandSyntaxException e) {
-			context.reportProblem(e.getMessage());
-		}
-
-		return Optional.empty();
+		return selector()
+			.optionalResult()
+			.flatMap(selector -> findEntity(source, selector, context.forChild(".selector")::reportProblem));
 
 	}
 
@@ -70,6 +65,19 @@ public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) im
 	public void validate(ContextValidator validator) {
 		EntityProvider.super.validate(validator);
 		selector().validate(validator.forChild(".selector"));
+	}
+
+	private Optional<Entity> findEntity(CommandSourceStack source, EntitySelector selector, Consumer<String> onError) {
+
+		try {
+			return Optional.of(selector.findSingleEntity(source));
+		}
+
+		catch (CommandSyntaxException e) {
+			onError.accept(e.getMessage());
+			return Optional.empty();
+		}
+
 	}
 
 }
