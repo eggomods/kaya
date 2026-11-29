@@ -697,42 +697,37 @@ public class PowerCommand {
 			PowerHolder<?> powerHolder = PowerArgument.getPower(context, "power");
 			Power power = powerHolder.value();
 
-			CommandSourceStack commandSource = context.getSource();
-			RegistryOps<JsonElement> jsonOps = commandSource.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+			CommandSourceStack source = context.getSource();
+			RegistryOps<JsonElement> jsonOps = source.registryAccess().createSerializationContext(JsonOps.INSTANCE);
 
-			return switch (Power.CODEC.encodeStart(jsonOps, power)) {
+			return switch (PowerHolder.CODEC.encodeStart(jsonOps, powerHolder)) {
 				case DataResult.Success<JsonElement> success -> {
 
-					JsonElement copy;
-					if (power instanceof MultiplePower && success.value() instanceof JsonObject jsonObject) {
+					JsonObject output = success.value().getAsJsonObject();
+					output.remove(PowerHolder.ID_KEY);
 
-						JsonObject newJsonObject = new JsonObject();
-						jsonObject.asMap().forEach((key, value) -> {
+					//  remove the ID keys within the encoded sub-powers
+					if (power instanceof MultiplePower) {
 
-							String newKey = key.substring(key.indexOf(PowerIdentifier.SEPARATOR) + 1);
+						for (var subPower : output.asMap().entrySet()) {
 
-							if (value instanceof JsonObject valueObject) {
-								valueObject.remove(PowerHolder.ID_KEY);
+							String name = subPower.getKey();
+							JsonElement data = subPower.getValue();
+
+							if (data instanceof JsonObject subPowerJson && !MultiplePower.isFieldIgnored(name)) {
+								subPowerJson.remove(PowerHolder.ID_KEY);
 							}
 
-							newJsonObject.add(newKey, value);
-
-						});
-
-						copy = newJsonObject;
+						}
 
 					}
 
-					else {
-						copy = success.value();
-					}
-
-					commandSource.sendSuccess(() -> JsonTextFormatter.format(copy, indent), false);
+					source.sendSuccess(() -> JsonTextFormatter.format(output, indent), false);
 					yield 1;
 
 				}
 				case DataResult.Error<JsonElement> error -> {
-					commandSource.sendFailure(Component.literal(error.message()));
+					source.sendFailure(Component.literal(error.message()));
 					yield 0;
 				}
 			};
