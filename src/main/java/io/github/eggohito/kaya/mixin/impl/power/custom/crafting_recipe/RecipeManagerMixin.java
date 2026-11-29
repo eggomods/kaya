@@ -1,7 +1,6 @@
 package io.github.eggohito.kaya.mixin.impl.power.custom.crafting_recipe;
 
 import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
-import io.github.eggohito.kaya.network.packet.clientbound.ClientboundPowerRecipeDisplaysUpdatePacket;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.power.custom.CraftingRecipePower;
@@ -13,10 +12,8 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectCollection;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.Util;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.item.crafting.*;
 import org.spongepowered.asm.mixin.Mixin;
@@ -93,17 +90,6 @@ public abstract class RecipeManagerMixin implements PowerRecipeDisplayHolder {
 	@Override
 	public Int2ObjectMap<PowerIdentifier> kaya$getPowerIdsByIndex() {
 		return new Int2ObjectOpenHashMap<>(this.kaya$powerIdsByIndex);
-	}
-
-	@Override
-	public void kaya$sendAll(ServerPlayer recipient) {
-
-		ClientboundPowerRecipeDisplaysUpdatePacket packet = new ClientboundPowerRecipeDisplaysUpdatePacket(this.kaya$getPowerIdsByIndex());
-
-		if (ServerPlayNetworking.canSend(recipient, packet.type())) {
-			ServerPlayNetworking.send(recipient, packet);
-		}
-
 	}
 
 }

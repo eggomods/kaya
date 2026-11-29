@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "io.github.eggohito.kaya.client.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"access.AtlasSetAccessor",
 		"access.KeyMappingAccessor",
@@ -13,16 +13,16 @@
 		"impl.command.storage_holder.ClientLevelMixin",
 		"impl.command.storage_holder.MinecraftMixin",
 		"impl.event.texture_atlas_registration.ModelManagerMixin",
-		"impl.misc.hud_renderer.GuiMixin",
+		"impl.misc.hud_element_layer.GuiMixin",
 		"impl.misc.material.MaterialMapperMixin",
-		"impl.misc.render_cache.EntityRendererMixin",
-		"impl.misc.render_cache.EntityRenderStateMixin",
-		"impl.misc.shadow_blending.EntityRenderDispatcherMixin",
+		"impl.misc.shared_state_data.EntityRendererMixin",
+		"impl.misc.shared_state_data.EntityRenderStateMixin",
 		"impl.power.custom.crafting_recipe.CraftingRecipeBookComponentMixin",
 		"impl.power.custom.crafting_recipe.MinecraftMixin",
 		"impl.power.custom.crafting_recipe.RecipeButtonMixin",
 		"impl.power.custom.modify_air_speed.LocalPlayerMixin",
 		"impl.power.custom.modify_elytra_render.CapeLayerMixin",
+		"impl.power.custom.modify_elytra_render.EntityRendererMixin",
 		"impl.power.custom.modify_elytra_render.WingsLayerMixin",
 		"impl.power.custom.modify_glowing_other.EntityMixin",
 		"impl.power.custom.modify_glowing_other.MinecraftMixin",
@@ -30,12 +30,12 @@
 		"impl.power.custom.modify_glowing_self.MinecraftMixin",
 		"impl.power.custom.modify_invisibility.LivingEntityRendererMixin",
 		"impl.power.custom.modify_model_color_other.LivingEntityRendererMixin",
-		"impl.power.custom.modify_model_color_self.ItemInHandRendererMixin",
 		"impl.power.custom.modify_model_color_self.LivingEntityRendererMixin",
 		"impl.power.custom.modify_model_color_self.PlayerRendererMixin",
-		"impl.power.custom.modify_shaking.LivingEntityRendererMixin",
+		"impl.power.custom.modify_model_shaking.LivingEntityRendererMixin",
 		"impl.power.custom.phasing.LevelRendererMixin",
-		"impl.power.custom.phasing.ScreenEffectRendererMixin"
+		"impl.power.custom.phasing.ScreenEffectRendererMixin",
+		"impl.power.misc.modify_model_color.EntityRenderDispatcherMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

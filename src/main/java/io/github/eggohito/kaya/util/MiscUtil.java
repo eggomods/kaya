@@ -15,8 +15,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.serialization.*;
 import io.github.eggohito.kaya.Kaya;
+import io.github.eggohito.kaya.duck.internal.RegistriesHolder;
 import io.github.eggohito.kaya.mixin.access.RegistryOpsAccessor;
-import io.github.eggohito.kaya.mixin.access.ReloadableServerRegistriesAccessor;
 import io.github.eggohito.kaya.mixin.access.ServerPlayerAccessor;
 import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
@@ -108,23 +108,17 @@ public class MiscUtil {
 		return new SimpleCommandExceptionType(message).createWithContext(reader);
 	}
 
-	private static final MapCodec<Optional<ResourceCondition>> RESOURCE_CONDITION_MAP_CODEC = ResourceCondition.CONDITION_CODEC.optionalFieldOf(ResourceConditions.CONDITIONS_KEY);
-
 	public static <I> boolean isResourceConditionFulfilled(ResourceLocation resourceId, I input, String directory, DynamicOps<I> ops) {
-		return ops.getMap(input).mapOrElse(mapInput -> isResourceConditionFulfilled(resourceId, mapInput, directory, ops), error -> true);
-	}
 
-	public static <I> boolean isResourceConditionFulfilled(ResourceLocation resourceId, MapLike<I> mapInput, String directory, DynamicOps<I> ops) {
-
-		RegistryOps.RegistryInfoLookup infoLookup = ops instanceof RegistryOps<I> registryOps
+		Dynamic<I> dynamic = new Dynamic<>(ops, input);
+		RegistryOps.RegistryInfoLookup registryInfo = ops instanceof RegistryOps<I> registryOps
 			? ((RegistryOpsAccessor) registryOps).getLookupProvider()
 			: null;
 
-		return RESOURCE_CONDITION_MAP_CODEC.decode(ops, mapInput)
-			.ifError(error -> Kaya.LOGGER.error("Failed to parse resource conditions for file of type {} with ID '{}', skipping: {}", directory, resourceId, error.message()))
+		return dynamic.getElement(ResourceConditions.CONDITIONS_KEY)
+			.flatMap(inner -> ResourceCondition.CONDITION_CODEC.parse(ops, inner).ifError(error -> Kaya.LOGGER.error("Failed to parse resource conditions for file of type '{}' with ID '{}', skipping: {}", directory, resourceId, error.message())))
 			.result()
-			.flatMap(Function.identity())
-			.map(condition -> condition.test(infoLookup))
+			.map(condition -> condition.test(registryInfo))
 			.orElse(true);
 
 	}
@@ -209,7 +203,7 @@ public class MiscUtil {
 	}
 
 	public static HolderLookup.Provider getRegistries(ReloadableServerResources resources) {
-		return ((ReloadableServerRegistriesAccessor.HolderAccessor) resources.fullRegistries()).getRegistries();
+		return ((RegistriesHolder) resources).kaya$getRegistries();
 	}
 
 	public static DataResult<CompoundTag> asCompoundTag(Tag tag) {

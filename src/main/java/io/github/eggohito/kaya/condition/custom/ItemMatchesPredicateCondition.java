@@ -34,14 +34,15 @@ public record ItemMatchesPredicateCondition(ParsedArgument<ItemPredicateArgument
 
 	@Override
 	public boolean test(Context context) {
-		return item().getValue(context.forChild(".item"))
-			.map(predicate().argument()::test)
-			.orElse(false);
+		return predicate().optionalResult()
+			.flatMap(predicate -> item().getValue(context.forChild(".item"))
+				.map(predicate::test)).orElse(false);
 	}
 
 	@Override
 	public void validate(ContextValidator validator) {
 		Condition.super.validate(validator);
+		predicate().validate(validator.forChild(".predicate"));
 		item().validate(validator.forChild(".item"));
 	}
 

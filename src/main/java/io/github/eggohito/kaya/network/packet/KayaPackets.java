@@ -18,7 +18,7 @@ public final class KayaPackets {
 		PayloadTypeRegistry.playS2C().register(ClientboundClearCachedLogsPacket.TYPE, ClientboundClearCachedLogsPacket.CODEC);
 		PayloadTypeRegistry.playS2C().register(ClientboundUpdateCommandStoragePacket.TYPE, ClientboundUpdateCommandStoragePacket.CODEC);
 		PayloadTypeRegistry.playS2C().register(ClientboundUpdatePowerDataPacket.TYPE, ClientboundUpdatePowerDataPacket.CODEC);
-		PayloadTypeRegistry.playS2C().register(ClientboundPowerRecipeDisplaysUpdatePacket.TYPE, ClientboundPowerRecipeDisplaysUpdatePacket.CODEC);
+		PayloadTypeRegistry.playS2C().register(ClientboundUpdatePowerRecipeDisplays.TYPE, ClientboundUpdatePowerRecipeDisplays.CODEC);
 		PayloadTypeRegistry.playS2C().register(ClientboundUpdateNestedTagPacket.TYPE, ClientboundUpdateNestedTagPacket.CODEC);
 
 		PayloadTypeRegistry.playC2S().register(ServerboundUpdateKeyStatesPacket.TYPE, ServerboundUpdateKeyStatesPacket.CODEC);

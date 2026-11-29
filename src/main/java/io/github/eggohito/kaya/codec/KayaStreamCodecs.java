@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.Dynamic;
 import io.github.eggohito.kaya.command.argument.PowerArgument;
 import io.github.eggohito.kaya.mixin.access.TagEntryAccessor;
+import io.github.eggohito.kaya.registry.KayaArgumentParsers;
 import io.github.eggohito.kaya.util.*;
 import io.netty.buffer.ByteBuf;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -133,7 +134,7 @@ public class KayaStreamCodecs {
 
 	public static final StreamCodec<ByteBuf, SlotRange> SLOT_RANGE = ByteBufCodecs.STRING_UTF8.map(name -> Objects.requireNonNull(SlotRanges.nameToIds(name), "Unknown slot range: \"" + name + "\""), StringRepresentable::getSerializedName);
 
-	public static final StreamCodec<RegistryFriendlyByteBuf, ParsedArgument<ItemPredicateArgument.Result>> ITEM_PREDICATE = ParsedArgument.streamCodecWithSimpleContext(ItemPredicateArgument::itemPredicate);
+	public static final StreamCodec<RegistryFriendlyByteBuf, ParsedArgument<ItemPredicateArgument.Result>> ITEM_PREDICATE = KayaArgumentParsers.ITEM_PREDICATE.streamCodec();
 
 	public static final StreamCodec<ByteBuf, SoundSource> SOUND_SOURCE = StreamCodecUtil.enumType(SoundSource.class);
 

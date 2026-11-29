@@ -1,5 +1,7 @@
-package io.github.eggohito.kaya.client.mixin.impl.misc.render_cache;
+package io.github.eggohito.kaya.client.mixin.impl.power.custom.modify_elytra_render;
 
+import io.github.eggohito.kaya.client.util.registry.KayaSharedStateDataKeys;
+import io.github.eggohito.kaya.power.custom.ModifyElytraRenderPower;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.world.entity.Entity;
@@ -12,9 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityRendererMixin<T extends Entity, S extends EntityRenderState> {
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
-	private void cacheEntity(T entity, S state, float tickProgress, CallbackInfo ci) {
-		state.kaya$setEntity(entity);
-		state.kaya$setColor(-1);
+	void extractHasPowerElytraRendererState(T entity, S renderState, float partialTick, CallbackInfo ci) {
+		renderState.kaya$setData(KayaSharedStateDataKeys.POWER_ELYTRA_RENDER_TASK, ModifyElytraRenderPower.RenderTask.createNullable(entity));
 	}
 
 }

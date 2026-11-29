@@ -12,7 +12,7 @@ import io.github.eggohito.kaya.action.manager.ActionManager;
 import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.event.PowerPreparation;
 import io.github.eggohito.kaya.event.PowerReloadEvents;
-import io.github.eggohito.kaya.event.ReloadableServerResourcesEvents;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentAndTagManager;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowersPacket;
 import io.github.eggohito.kaya.power.Power;
@@ -25,7 +25,6 @@ import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.Reporter;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -93,8 +92,8 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
 		DEPENDENCIES.add(ActionManager.ID);
 
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.addPhaseOrdering(ActionManager.ID, ID);
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, (player, joined) -> {
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(ActionManager.ID, ID);
+		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
 
 			if (!joined) {
 				this.send(player);
@@ -116,8 +115,8 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 
 		PowerPreparation.EVENT.register(MultiplePower.ID, MultiplePower::preProcessSubPowers);
 
-		ReloadableServerResourcesEvents.TAGS_UPDATED.addPhaseOrdering(ActionManager.ID, ID);
-		ReloadableServerResourcesEvents.TAGS_UPDATED.register(ID, this::finalize);
+		ServerResourceLoadingEvents.FINISH.addPhaseOrdering(ActionManager.ID, ID);
+		ServerResourceLoadingEvents.FINISH.register(ID, this::finalize);
 
 	}
 
@@ -180,13 +179,14 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 		ImmutableMap.Builder<PowerIdentifier, PowerHolder<?>> validatedContents = ImmutableMap.builder();
 		int prevSize = contents.size();
 
+		HolderLookup.Provider registries = MiscUtil.getRegistries(resources);
 		LOGGER.info("Validating {} power(s)...", prevSize);
 
 		for (var holder : contents.values()) {
 
 			try (Reporter.Scoped reporter = new Reporter.Scoped("{\"" + holder.id() + "\"}", problems -> LOGGER.error("Found problems while validating {}:\n{}", holder.id().asDisplayString(false), problems))) {
 
-				ContextValidator validator = new ContextValidator(ContextValidator.Parameters.EMPTY, reporter, MiscUtil.getRegistries(resources));
+				ContextValidator validator = new ContextValidator(ContextValidator.Parameters.EMPTY, reporter, registries);
 				holder.validate(validator);
 
 				if (!reporter.hasProblems()) {

@@ -73,22 +73,35 @@ public record CallbackPowerTickPower(Action action, Action risingAction, Action 
 		@Override
 		public void onTick(Entity holder) {
 
-			Context context = createHolderContext(holder);
-			int interval = power.interval().getInt(context.forChild(".interval"));
+			Context context = this.createHolderContext(holder);
+			int interval = power.interval().getValue(context.forChild(".interval"))
+				.map(value -> Math.max(value, 1))
+				.orElse(Integer.MIN_VALUE);
 
-			if (context.hasProblems()) {
+			if (interval == Integer.MIN_VALUE) {
+
 				this.currentlyActive = false;
 				this.wasActive = false;
+				this.tick = 0;
+
+				return;
+
 			}
 
 			else if (this.isActive(context)) {
 
 				if (!currentlyActive) {
+
 					this.currentlyActive = true;
 					this.tick = 0;
+
+					if (interval > 1) {
+						return;
+					}
+
 				}
 
-				else if (tick % interval == 0) {
+				if (tick % interval == 0) {
 
 					if (!wasActive) {
 						power.risingAction().execute(context.forChild(".rising_action"));
@@ -101,16 +114,27 @@ public record CallbackPowerTickPower(Action action, Action risingAction, Action 
 
 			}
 
-			else if (wasActive) {
+			else {
 
 				if (currentlyActive) {
+
 					this.currentlyActive = false;
 					this.tick = 0;
+
+					if (interval > 1) {
+						return;
+					}
+
 				}
 
-				else if (tick % interval == 0) {
-					power.fallingAction().execute(context.forChild(".falling_action"));
+				if (tick % interval == 0) {
+
+					if (wasActive) {
+						power.fallingAction().execute(context.forChild(".falling_action"));
+					}
+
 					this.wasActive = false;
+
 				}
 
 			}

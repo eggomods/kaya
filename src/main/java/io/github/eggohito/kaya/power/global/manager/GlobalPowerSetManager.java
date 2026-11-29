@@ -6,7 +6,7 @@ import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.context.ContextValidator;
-import io.github.eggohito.kaya.event.ReloadableServerResourcesEvents;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentManager;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.entity.MutablePowers;
@@ -100,8 +100,8 @@ public final class GlobalPowerSetManager extends AbstractContentManager<Resource
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withContext);
 		DEPENDENCIES.add(PowerManager.ID);
 
-		ReloadableServerResourcesEvents.TAGS_UPDATED.addPhaseOrdering(PowerManager.ID, ID);
-		ReloadableServerResourcesEvents.TAGS_UPDATED.register(ID, this::finalize);
+		ServerResourceLoadingEvents.FINISH.addPhaseOrdering(PowerManager.ID, ID);
+		ServerResourceLoadingEvents.FINISH.register(ID, this::finalize);
 
 		ServerEntityEvents.ENTITY_LOAD.addPhaseOrdering(PowerManager.ID, ID);
 		ServerEntityEvents.ENTITY_LOAD.register(ID, this::grant);

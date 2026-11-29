@@ -6,6 +6,7 @@ import com.google.common.collect.LinkedHashMultimap;
 import com.google.common.collect.SetMultimap;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.attachment.entity.PowersAttachment;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowerDataPacket;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerIdentifier;
@@ -17,7 +18,6 @@ import io.github.eggohito.kaya.registry.attachment.KayaEntityAttachments;
 import io.github.eggohito.kaya.util.MiscUtil;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.RegistryOps;
@@ -210,8 +210,8 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 
 
 	static {
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.addPhaseOrdering(PowerManager.ID, ID);
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, MutablePowersImpl::onReload);
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(PowerManager.ID, ID);
+		ServerResourceLoadingEvents.RELOAD.register(ID, MutablePowersImpl::onReload);
 	}
 
 }

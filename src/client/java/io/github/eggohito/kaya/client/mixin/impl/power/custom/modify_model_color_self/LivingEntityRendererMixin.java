@@ -2,8 +2,10 @@ package io.github.eggohito.kaya.client.mixin.impl.power.custom.modify_model_colo
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.eggohito.kaya.client.util.registry.KayaSharedStateDataKeys;
 import io.github.eggohito.kaya.power.custom.ModifyModelColorSelfPower;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
@@ -13,45 +15,46 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.util.function.IntUnaryOperator;
 
 @Mixin(LivingEntityRenderer.class)
-public abstract class LivingEntityRendererMixin<S extends LivingEntityRenderState> {
+public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extends LivingEntityRenderState> {
 
 	@Shadow
 	public abstract ResourceLocation getTextureLocation(S state);
 
+	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("HEAD"))
+	void extractModelColorModifierForSelf(T entity, S renderState, float partialTick, CallbackInfo ci) {
+		renderState.kaya$setData(KayaSharedStateDataKeys.MODEL_COLOR_MODIFIER_FOR_SELF, color -> ModifyModelColorSelfPower.modify(Minecraft.getInstance().getCameraEntity(), entity, color));
+	}
+
 	@WrapOperation(method = "render(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"))
-	void modifyModelColor(EntityModel<S> model, PoseStack poseStack, VertexConsumer vertexConsumer, int light, int overlay, int color, Operation<Void> original, S methodRenderState, PoseStack methodPoseStack, MultiBufferSource methodBufferSource, int methodLight) {
+	void modifySelfModelColor(EntityModel<S> model, PoseStack poseStack, VertexConsumer buffer, int light, int overlay, int color, Operation<Void> original, S renderState, @Local(argsOnly = true) MultiBufferSource bufferSource) {
 
-		modifyColor: {
+		int originalColor = color;
+		color = renderState
+			.kaya$getDataOrElse(KayaSharedStateDataKeys.MODEL_COLOR_MODIFIER_FOR_SELF, IntUnaryOperator.identity())
+			.applyAsInt(color);
 
-			Entity viewer = Minecraft.getInstance().getCameraEntity();
-			Entity rendered = methodRenderState.kaya$getEntity();
+		if (originalColor != color) {
 
-			if (viewer == null || rendered == null) {
-				break modifyColor;
-			}
+			renderState.kaya$setData(KayaSharedStateDataKeys.MODIFIED_MODEL_COLOR, color);
 
-			int originalColor = color;
-			color = ModifyModelColorSelfPower.modify(viewer, rendered, color);
-
-			if (originalColor != color) {
-
-				methodRenderState.kaya$setColor(color);
-
-				if (ARGB.alphaFloat(color) < 1.0F) {
-					vertexConsumer = methodBufferSource.getBuffer(RenderType.itemEntityTranslucentCull(this.getTextureLocation(methodRenderState)));
-				}
-
+			if (ARGB.alphaFloat(color) < 1.0F) {
+				buffer = bufferSource.getBuffer(RenderType.itemEntityTranslucentCull(this.getTextureLocation(renderState)));
 			}
 
 		}
 
-		original.call(model, poseStack, vertexConsumer, light, overlay, color);
+		original.call(model, poseStack, buffer, light, overlay, color);
+		renderState.kaya$setData(KayaSharedStateDataKeys.MODEL_COLOR_MODIFIER_FOR_SELF, null);
 
 	}
 

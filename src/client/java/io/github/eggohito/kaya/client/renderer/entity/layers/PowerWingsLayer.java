@@ -2,9 +2,8 @@ package io.github.eggohito.kaya.client.renderer.entity.layers;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import io.github.eggohito.kaya.client.mixin.access.WingsLayerAccessor;
-import io.github.eggohito.kaya.context.Context;
+import io.github.eggohito.kaya.client.util.registry.KayaSharedStateDataKeys;
 import io.github.eggohito.kaya.power.custom.ModifyElytraRenderPower;
-import io.github.eggohito.kaya.power.custom.misc.PrioritizedPower;
 import net.minecraft.client.model.ElytraModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.EntityModelSet;
@@ -15,17 +14,7 @@ import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.resources.model.EquipmentClientInfo;
-import net.minecraft.core.component.DataComponentPatch;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.component.DyedItemColor;
-import net.minecraft.world.item.equipment.EquipmentAsset;
-
-import java.util.Optional;
 
 /**
  * 	A modified version of {@link WingsLayer}, which easily allows for rendering wings from powers
@@ -46,10 +35,9 @@ public class PowerWingsLayer<S extends HumanoidRenderState, M extends EntityMode
 	@Override
 	public void render(PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, S renderState, float yRot, float xRot) {
 
-		Entity entity = renderState.kaya$getEntity();
-		PrioritizedPower.InstanceCollection<ModifyElytraRenderPower.Instance> instances = new PrioritizedPower.InstanceCollection<>(entity, ModifyElytraRenderPower.Instance.class);
+		ModifyElytraRenderPower.RenderTask renderTask = renderState.kaya$getNullableData(KayaSharedStateDataKeys.POWER_ELYTRA_RENDER_TASK);
 
-		if (instances.isEmpty()) {
+		if (renderTask == null) {
 			return;
 		}
 
@@ -61,38 +49,16 @@ public class PowerWingsLayer<S extends HumanoidRenderState, M extends EntityMode
 
 		elytraModel.setupAnim(renderState);
 
-		for (var instance : instances) {
-
-			Context context = instance.createHolderContext(entity);
-			ResourceKey<EquipmentAsset> assetId = instance.assetId();
-
-			if (!instance.isActive(context)) {
-				continue;
-			}
-
-			Context colorContext = context.forChild(".color");
-			Optional<DyedItemColor> color = instance.colorAsDye(colorContext);
-
-			ItemStack stack = Items.ELYTRA.getDefaultInstance();
-			DataComponentPatch.Builder componentPatch = DataComponentPatch.builder();
-
-			color.ifPresent(dyedColor -> componentPatch.set(DataComponents.DYED_COLOR, dyedColor));
-			instance.trim().ifPresent(trim -> componentPatch.set(DataComponents.TRIM, trim));
-
-			stack.applyComponentsAndValidate(componentPatch.build());
-
-			this.equipmentRenderer.renderLayers(
-				EquipmentClientInfo.LayerType.WINGS,
-				assetId,
-				elytraModel,
-				stack,
-				poseStack,
-				bufferSource,
-				packedLight,
-				playerElytraTexture
-			);
-
-		}
+		renderTask.run((assetId, stack) -> this.equipmentRenderer.renderLayers(
+			EquipmentClientInfo.LayerType.WINGS,
+			assetId,
+			elytraModel,
+			stack,
+			poseStack,
+			bufferSource,
+			packedLight,
+			playerElytraTexture
+		));
 
 		poseStack.popPose();
 

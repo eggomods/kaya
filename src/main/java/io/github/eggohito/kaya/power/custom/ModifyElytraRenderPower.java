@@ -8,18 +8,25 @@ import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.custom.misc.PrioritizedPower;
 import io.github.eggohito.kaya.registry.KayaPowerTypes;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.trim.ArmorTrim;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 public record ModifyElytraRenderPower(ResourceKey<EquipmentAsset> assetId, Optional<ArmorTrim> trim, Optional<Color> color, int priority, Properties properties) implements PrioritizedPower<ModifyElytraRenderPower> {
 
@@ -72,6 +79,53 @@ public record ModifyElytraRenderPower(ResourceKey<EquipmentAsset> assetId, Optio
 
 		public boolean isActive(Entity holder) {
 			return this.isActive(this.createHolderContext(holder));
+		}
+
+	}
+
+	public static final class RenderTask {
+
+		private final InstanceCollection<Instance> instances;
+		private final Function<Instance, Context> contextGetter;
+
+		private RenderTask(InstanceCollection<Instance> instances, Function<Instance, Context> contextGetter) {
+			this.instances = instances;
+			this.contextGetter = contextGetter;
+		}
+
+		public void run(BiConsumer<ResourceKey<EquipmentAsset>, ItemStack> renderer) {
+
+			for (var instance : instances) {
+
+				Context context = contextGetter.apply(instance);
+				ResourceKey<EquipmentAsset> assetId = instance.assetId();
+
+				if (!instance.isActive(context)) {
+					continue;
+				}
+
+				Context colorContext = context.forChild(".color");
+				Optional<DyedItemColor> color = instance.colorAsDye(colorContext);
+
+				ItemStack stack = Items.ELYTRA.getDefaultInstance();
+				DataComponentPatch.Builder componentPatch = DataComponentPatch.builder();
+
+				color.ifPresent(dyedColor -> componentPatch.set(DataComponents.DYED_COLOR, dyedColor));
+				instance.trim().ifPresent(trim -> componentPatch.set(DataComponents.TRIM, trim));
+
+				stack.applyComponentsAndValidate(componentPatch.build());
+				renderer.accept(assetId, stack);
+
+			}
+
+		}
+
+		@Nullable
+		public static RenderTask createNullable(Entity entity) {
+			var instances = new InstanceCollection<>(entity, Instance.class);
+			return instances.isEmpty()
+				? null
+				: new RenderTask(instances, instance -> instance.createHolderContext(entity));
 		}
 
 	}

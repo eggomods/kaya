@@ -6,6 +6,7 @@ import com.mojang.logging.LogUtils;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.condition.Condition;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentManager;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdateConditionsPacket;
 import io.github.eggohito.kaya.registry.KayaRegistryKeys;
@@ -13,7 +14,6 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -66,7 +66,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
 		ServerPlayConnectionEvents.INIT.register(ID, (handler, server) -> this.send(handler.player));
 
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, (player, joined) -> {
+		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
 
 			if (!joined) {
 				this.send(player);

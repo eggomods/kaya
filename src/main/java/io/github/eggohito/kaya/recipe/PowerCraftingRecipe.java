@@ -20,27 +20,20 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
-import java.util.Objects;
 
 public record PowerCraftingRecipe(PowerIdentifier power, CraftingRecipe delegate) implements CraftingRecipe {
 
 	@Override
-	public boolean matches(CraftingInput input, Level world) {
+	public boolean matches(CraftingInput input, Level level) {
 
-		if (!(input instanceof PowerCrafting powerCrafting)) {
+		if (!(input instanceof PowerCrafting powerCrafting) || !delegate().matches(input, level)) {
 			return false;
 		}
 
-		CraftingRecipe powerDefinedRecipe = Powers.getOptional(powerCrafting.kaya$getEntity())
+		return Powers.getOptional(powerCrafting.kaya$getEntity())
 			.flatMap(powers -> powers.getOptionalInstance(this.power()))
 			.filter(CraftingRecipePower.Instance.class::isInstance)
-			.map(CraftingRecipePower.Instance.class::cast)
-			.map(CraftingRecipePower.Instance::recipe)
-			.map(RecipeHolder::value)
-			.orElse(null);
-
-		return Objects.equals(delegate(), powerDefinedRecipe)
-			&& delegate().matches(input, world);
+			.isPresent();
 
 	}
 

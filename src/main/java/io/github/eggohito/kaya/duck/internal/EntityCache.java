@@ -7,11 +7,11 @@ public interface EntityCache {
 
 	@Nullable
 	default Entity kaya$getEntity() {
-		return null;
+		throw new UnsupportedOperationException("Implemented via mixin");
 	}
 
 	default void kaya$setEntity(@Nullable Entity entity) {
-
+		throw new UnsupportedOperationException("Implemented via mixin");
 	}
 
 }

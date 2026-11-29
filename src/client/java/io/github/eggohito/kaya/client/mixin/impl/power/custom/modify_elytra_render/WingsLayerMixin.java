@@ -1,8 +1,7 @@
 package io.github.eggohito.kaya.client.mixin.impl.power.custom.modify_elytra_render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import io.github.eggohito.kaya.power.custom.ModifyElytraRenderPower;
-import io.github.eggohito.kaya.power.entity.Powers;
+import io.github.eggohito.kaya.client.util.registry.KayaSharedStateDataKeys;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.WingsLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
@@ -19,7 +18,7 @@ public abstract class WingsLayerMixin {
 
 		//	Disable the vanilla elytra renderer if the rendered entity has the `modify/elytra/render` power type
 		//	(since it has its own renderer)
-		if (Powers.hasInstances(renderState.kaya$getEntity(), ModifyElytraRenderPower.Instance.class)) {
+		if (renderState.kaya$getNullableData(KayaSharedStateDataKeys.POWER_ELYTRA_RENDER_TASK) != null) {
 			ci.cancel();
 		}
 

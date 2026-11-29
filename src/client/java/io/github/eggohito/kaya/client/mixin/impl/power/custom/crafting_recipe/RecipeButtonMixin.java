@@ -32,14 +32,10 @@ public abstract class RecipeButtonMixin {
 		Minecraft client = Minecraft.getInstance();
 		Powers powers = Powers.getNullable(client.player);
 
-		if (powers == null) {
-			return;
-		}
-
 		Int2ObjectMap<PowerIdentifier> powerIdsByIndex = ((PowerRecipeDisplayHolder) client).kaya$getPowerIdsByIndex();
 		PowerIdentifier powerId = powerIdsByIndex.get(this.getCurrentRecipe().index());
 
-		if (powerId == null || !PowerManager.getInstance().contains(powerId) || powers.hasInstance(powerId)) {
+		if (powerId == null || !PowerManager.getInstance().contains(powerId) || (powers != null && powers.hasInstance(powerId))) {
 			return;
 		}
 

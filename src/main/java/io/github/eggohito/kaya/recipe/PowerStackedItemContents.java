@@ -4,6 +4,7 @@ import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.power.custom.CraftingRecipePower;
 import io.github.eggohito.kaya.power.entity.Powers;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import lombok.Getter;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.player.Player;
@@ -27,31 +28,20 @@ public class PowerStackedItemContents extends StackedItemContents {
 		this.displayHolder = displayHolder;
 	}
 
-	public boolean isCraftable(RecipeDisplayId id, List<? extends StackedContents.IngredientInfo<Holder<Item>>> rawIngredients, int quantity, @Nullable StackedContents.Output<Holder<Item>> itemCallback) {
+	public boolean canCraft(RecipeDisplayId display, List<? extends StackedContents.IngredientInfo<Holder<Item>>> ingredients, int maxCount, @Nullable StackedContents.Output<Holder<Item>> output) {
+		return this.raw.tryPick(ingredients, maxCount, output)
+			&& this.matches(display);
+	}
 
-		if (this.raw.tryPick(rawIngredients, quantity, itemCallback)) {
+	private boolean matches(RecipeDisplayId display) {
 
-			for (var entry : this.getDisplayHolder().kaya$getPowerIdsByIndex().int2ObjectEntrySet()) {
+		Int2ObjectMap<PowerIdentifier> powerIds = this.getDisplayHolder().kaya$getPowerIdsByIndex();
+		PowerIdentifier candidate = powerIds.get(display.index());
 
-				int index = entry.getIntKey();
-				PowerIdentifier powerId = entry.getValue();
-
-				if (id.index() == index) {
-					return Powers.getOptional(this.getEntity())
-						.flatMap(powers -> powers.getOptionalInstance(powerId))
-						.stream()
-						.anyMatch(CraftingRecipePower.Instance.class::isInstance);
-				}
-
-			}
-
-			return false;
-
-		}
-
-		else {
-			return false;
-		}
+		return candidate != null && Powers.getOptional(this.getEntity())
+			.flatMap(powers -> powers.getOptionalInstance(candidate))
+			.filter(CraftingRecipePower.Instance.class::isInstance)
+			.isPresent();
 
 	}
 

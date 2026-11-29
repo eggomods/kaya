@@ -9,7 +9,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.action.Action;
 import io.github.eggohito.kaya.action.ActionHolder;
 import io.github.eggohito.kaya.condition.manager.ConditionManager;
-import io.github.eggohito.kaya.event.ReloadableServerResourcesEvents;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentAndTagManager;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdateActionsPacket;
 import io.github.eggohito.kaya.registry.KayaRegistryKeys;
@@ -17,7 +17,6 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
@@ -84,8 +83,8 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
 		DEPENDENCIES.add(ConditionManager.ID);
 
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.addPhaseOrdering(ConditionManager.ID, ID);
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register(ID, (player, joined) -> {
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(ConditionManager.ID, ID);
+		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
 
 			if (!joined) {
 				this.send(player);
@@ -96,8 +95,8 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 		ServerPlayConnectionEvents.INIT.addPhaseOrdering(ConditionManager.ID, ID);
 		ServerPlayConnectionEvents.INIT.register(ActionManager.ID, (handler, server) -> this.send(handler.player));
 
-		ReloadableServerResourcesEvents.TAGS_UPDATED.addPhaseOrdering(ConditionManager.ID, ID);
-		ReloadableServerResourcesEvents.TAGS_UPDATED.register(ID, this::finalize);
+		ServerResourceLoadingEvents.FINISH.addPhaseOrdering(ConditionManager.ID, ID);
+		ServerResourceLoadingEvents.FINISH.register(ID, this::finalize);
 
 	}
 

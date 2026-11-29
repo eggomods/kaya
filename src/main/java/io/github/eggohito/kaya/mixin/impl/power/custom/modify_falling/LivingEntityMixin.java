@@ -21,19 +21,9 @@ public abstract class LivingEntityMixin extends Entity {
 	double modifyEffectiveGravity(double original, @Local boolean falling) {
 
 		try (ModifyFallingPower.VISITOR) {
-
-			if (!falling) {
-				return original;
-			}
-
-			double modified = ModifyFallingPower.modify(this, original);
-
-			if (ModifyFallingPower.shouldNegateFallDamage(this)) {
-				this.resetFallDistance();
-			}
-
-			return modified;
-
+			return falling
+				? ModifyFallingPower.modify(this, original)
+				: original;
 		}
 
 	}

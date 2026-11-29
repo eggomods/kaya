@@ -26,7 +26,7 @@ public abstract class RecipeDisplayEntryMixin {
 	boolean accountForPowerCraftingRecipeDisplays(StackedItemContents contents, List<? extends StackedContents.IngredientInfo<Holder<Item>>> rawIngredients, StackedContents.@Nullable Output<Holder<Item>> itemCallback, Operation<Boolean> original) {
 
 		if (contents instanceof PowerStackedItemContents powerContents) {
-			return powerContents.isCraftable(this.id(), rawIngredients, 1, itemCallback);
+			return powerContents.canCraft(this.id(), rawIngredients, 1, itemCallback);
 		}
 
 		else {

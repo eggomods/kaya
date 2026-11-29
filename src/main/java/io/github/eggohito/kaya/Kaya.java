@@ -9,6 +9,7 @@ import io.github.eggohito.kaya.condition.manager.ConditionManager;
 import io.github.eggohito.kaya.config.KayaCommonConfig;
 import io.github.eggohito.kaya.duck.internal.CommandStorageExtension;
 import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.integration.CommonConfigIntegrations;
 import io.github.eggohito.kaya.integration.PowerIntegrations;
 import io.github.eggohito.kaya.key.manager.KeyStateManager;
@@ -133,8 +134,8 @@ public final class Kaya implements ModInitializer {
 			((CommandStorageExtension) server.getCommandStorage()).kaya$sync(server, true)
 		);
 
-		ServerLifecycleEvents.SYNC_DATA_PACK_CONTENTS.register((player, joined) ->
-			((PowerRecipeDisplayHolder) player.server.getRecipeManager()).kaya$sendAll(player)
+		ServerResourceLoadingEvents.RELOAD.register((player, joined) ->
+			((PowerRecipeDisplayHolder) player.server.getRecipeManager()).kaya$sync(player)
 		);
 
 		ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((server, resourceManager) -> {

@@ -7,6 +7,7 @@ import io.github.eggohito.kaya.codec.KayaCodecs;
 import io.github.eggohito.kaya.codec.KayaStreamCodecs;
 import io.github.eggohito.kaya.config.KayaCommonConfig;
 import io.github.eggohito.kaya.context.Context;
+import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.registry.provider.KayaEntityProviderTypes;
 import io.github.eggohito.kaya.util.ParsedArgument;
 import net.minecraft.commands.CommandSource;
@@ -20,6 +21,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
+import java.util.function.Consumer;
 
 public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) implements EntityProvider {
 
@@ -53,15 +55,28 @@ public record SelectorEntityProvider(ParsedArgument<EntitySelector> selector) im
 			.withSource(KayaCommonConfig.INSTANCE.command.get().showOutput() ? server : CommandSource.NULL)
 			.withPermission(KayaCommonConfig.INSTANCE.command.get().permissionLevel());
 
+		return selector()
+			.optionalResult()
+			.flatMap(selector -> findEntity(source, selector, context.forChild(".selector")::reportProblem));
+
+	}
+
+	@Override
+	public void validate(ContextValidator validator) {
+		EntityProvider.super.validate(validator);
+		selector().validate(validator.forChild(".selector"));
+	}
+
+	private Optional<Entity> findEntity(CommandSourceStack source, EntitySelector selector, Consumer<String> onError) {
+
 		try {
-			return Optional.of(selector().argument().findSingleEntity(source));
+			return Optional.of(selector.findSingleEntity(source));
 		}
 
 		catch (CommandSyntaxException e) {
-			context.reportProblem(e.getMessage());
+			onError.accept(e.getMessage());
+			return Optional.empty();
 		}
-
-		return Optional.empty();
 
 	}
 

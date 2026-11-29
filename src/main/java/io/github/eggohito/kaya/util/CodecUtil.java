@@ -5,6 +5,7 @@ import com.google.common.collect.BiMap;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JavaOps;
 import com.mojang.serialization.codecs.UnboundedMapCodec;
 import io.github.eggohito.kaya.duck.FilteredCodec;
@@ -164,16 +165,28 @@ public class CodecUtil {
 			.map(owner -> (HolderLookup.RegistryLookup<T>) owner);
 	}
 
+	public static <A> DataResult<RegistryOps<A>> getRegistryOps(DynamicOps<A> ops) {
+		return ops instanceof RegistryOps<A> registryOps
+			? DataResult.success(registryOps)
+			: DataResult.error(() -> "Passed dynamic ops is not a registry ops!");
+	}
+
+	public static <A> DataResult<RegistryOps.RegistryInfoLookup> getRegistryLookup(DynamicOps<A> ops) {
+		return getRegistryOps(ops)
+			.map(RegistryOpsAccessor.class::cast)
+			.map(RegistryOpsAccessor::getLookupProvider);
+	}
+
+	public static <A> DataResult<HolderLookup.Provider> getRegistriesAsResult(DynamicOps<A> ops) {
+		return getRegistryLookup(ops).flatMap(
+			registryInfoLookup -> registryInfoLookup instanceof RegistryOps.HolderLookupAdapter adapter
+				? DataResult.success(((RegistryOpsAccessor.HolderLookupAdapterAccessor) (Object) adapter).getLookupProvider())
+				: DataResult.error(() -> "Registry info lookup of registry ops is not an adapter!")
+		);
+	}
+
 	public static <A> Optional<HolderLookup.Provider> getRegistries(RegistryOps<A> ops) {
-
-		if (((RegistryOpsAccessor) ops).getLookupProvider() instanceof RegistryOps.HolderLookupAdapter adapter) {
-			return Optional.of(((RegistryOpsAccessor.HolderLookupAdapterAccessor) (Object) adapter).getLookupProvider());
-		}
-
-		else {
-			return Optional.empty();
-		}
-
+		return getRegistriesAsResult(ops).result();
 	}
 
 	@SuppressWarnings("unchecked")

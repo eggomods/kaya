@@ -10,6 +10,7 @@ import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.mixin.access.BlockInputAccessor;
 import io.github.eggohito.kaya.mixin.access.TagParserAccessor;
+import io.github.eggohito.kaya.registry.KayaArgumentParsers;
 import io.github.eggohito.kaya.registry.KayaParticleTypes;
 import io.github.eggohito.kaya.util.*;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -187,7 +188,7 @@ public class KayaCodecs {
 
 	public static final Codec<Biome.Precipitation> PRECIPITATION = CodecUtil.enumType(Biome.Precipitation.class);
 
-	public static final Codec<ParsedArgument<ItemPredicateArgument.Result>> ITEM_PREDICATE = ParsedArgument.codecWithSimpleContext(ItemPredicateArgument::itemPredicate);
+	public static final Codec<ParsedArgument<ItemPredicateArgument.Result>> ITEM_PREDICATE = KayaArgumentParsers.ITEM_PREDICATE.codec();
 
 	public static final Codec<SoundSource> SOUND_SOURCE = CodecUtil.enumType(SoundSource.class);
 

@@ -1,4 +1,4 @@
-package io.github.eggohito.kaya.mixin.impl.misc.filterable_unbounded_map;
+package io.github.eggohito.kaya.mixin.impl.misc.filtered_codec;
 
 import com.google.common.base.Predicates;
 import com.mojang.serialization.codecs.UnboundedMapCodec;
