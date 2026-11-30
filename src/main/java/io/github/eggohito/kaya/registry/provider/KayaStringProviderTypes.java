@@ -17,6 +17,7 @@ public final class KayaStringProviderTypes {
 	public static final StringProvider.Type<ContextStringProvider> CONTEXT = registerInternal("context", ContextStringProvider.CODEC, ContextStringProvider.STREAM_CODEC);
 	public static final StringProvider.Type<EscapeStringProvider> ESCAPE = registerInternal("escape", EscapeStringProvider.CODEC, EscapeStringProvider.STREAM_CODEC);
 	public static final StringProvider.Type<JoinStringProvider> JOIN = registerInternal("join", JoinStringProvider.CODEC, JoinStringProvider.STREAM_CODEC);
+	public static final StringProvider.Type<ReplaceStringProvider> REPLACE = registerInternal("replace", ReplaceStringProvider.CODEC, ReplaceStringProvider.STREAM_CODEC);
 	public static final StringProvider.Type<WeightedStringProvider> WEIGHTED = registerInternal("weighted", WeightedStringProvider.CODEC, WeightedStringProvider.STREAM_CODEC);
 
 	public static final StringProvider.Type<EntityUuidStringProvider> ENTITY_UUID = registerInternal("entity/uuid", EntityUuidStringProvider.CODEC, EntityUuidStringProvider.STREAM_CODEC);
@@ -25,7 +26,8 @@ public final class KayaStringProviderTypes {
 	public static final StringProvider.Type<NbtStringProvider> NBT = registerInternal("nbt", NbtStringProvider.CODEC, NbtStringProvider.STREAM_CODEC);
 
 	public static void registerAll() {
-
+		StringProvider.Type.ALIASES.addPathAlias("regex", REPLACE);
+		StringProvider.Type.ALIASES.addPathAlias("regular_expression", REPLACE);
 	}
 
 	private static <P extends StringProvider> StringProvider.Type<P> registerInternal(java.lang.String path, MapCodec<P> mapCodec, StreamCodec<RegistryFriendlyByteBuf, P> streamCodec) {
