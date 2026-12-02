@@ -7,7 +7,7 @@ import io.github.eggohito.kaya.power.manager.ServerPowerManager;
 import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
 import io.github.eggohito.kaya.tag.manager.ServerNestedTagManager;
 
-public final class KayaServerManagers extends AbstractManagers {
+public final class KayaServerManagers extends AbstractManagers implements KayaManagers {
 
 	public KayaServerManagers() {
 		super(builder -> builder

@@ -7,8 +7,9 @@ import io.github.eggohito.kaya.client.power.manager.ClientPowerManager;
 import io.github.eggohito.kaya.client.tag.manager.ClientNestedTagManager;
 import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
 import io.github.eggohito.kaya.util.services.manager.AbstractManagers;
+import io.github.eggohito.kaya.util.services.manager.KayaManagers;
 
-public final class KayaClientManagers extends AbstractManagers {
+public final class KayaClientManagers extends AbstractManagers implements KayaManagers {
 
 	public KayaClientManagers() {
 		super(builder -> builder
