@@ -129,8 +129,8 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 
 	public static void onChanged(@NotNull Entity holder, @Nullable PowersAttachment oldValue, @Nullable PowersAttachment newValue) {
 
-		//  If there is no new value and an old value, it means the attachment was removed
-		if (newValue == null && oldValue != null) {
+		//  if there's an old value but no new value, it means the attachment was removed
+		if (oldValue != null && newValue == null) {
 
 			for (var instance : oldValue.instances().values()) {
 				instance.onRevoked(holder);
@@ -139,40 +139,45 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 
 		}
 
-		//  If there is no old value and a new value, it means the attachment was initialized
+		//  if there's no old value and there's a new value, it means the attachment was initialized
 		else if (oldValue == null && newValue != null) {
 
 			for (var instance : newValue.instances().values()) {
 
-				//  Only invoke the granted/added callbacks if it's NOT the entity's first tick
-				//  (which is the case if the entity is newly spawned
+				//  only invoke the granted/added callbacks if the entity hasn't been ticked for the first time yet
+				// (which will be the case if it's newly spawned)
 				if (!((EntityAccessor) holder).isFirstTick()) {
 					instance.onGranted(holder);
 					instance.onAdded(holder);
 				}
 
-				instance.onInit(holder);
+				instance.onInit(holder, false);
 
 			}
 
 		}
 
-		//  If both old and new values are present, it means the attachment was changed
+		//  if both old and new values are present, it means the attachment was changed
 		else if (oldValue != null) {
 
-			//  Get the difference between the old and new attachments (for initial callbacks)
+			//  collect and iterate through all instances that were "refreshed"
+			//  (e.g: revoked/granted back since the /reload command was executed)
+			Set<Map.Entry<PowerIdentifier, Power.Instance<?>>> refreshed = Sets.difference(oldValue.instances().entrySet(), newValue.instances().entrySet());
+			refreshed.forEach(entry -> newValue.invokeCallback(entry.getKey(), instance -> instance.onInit(holder, true)));
+
+			//  collect and iterate through all instances that were granted/revoked
+			//  (added/removed to the entity for the first/last time respectively)
 			Set<PowerIdentifier> revoked = Sets.difference(oldValue.instances().keySet(), newValue.instances().keySet());
 			Set<PowerIdentifier> granted = Sets.difference(newValue.instances().keySet(), oldValue.instances().keySet());
 
-			//  Iterate through all the powers that has been revoked/granted
 			revoked.forEach(id -> oldValue.invokeCallback(id, instance -> instance.onRevoked(holder)));
 			granted.forEach(id -> newValue.invokeCallback(id, instance -> instance.onGranted(holder)));
 
-			//  Get the difference between the sources of the old and new attachments (for recurring callbacks)
+			//  collect and iterate through all instances that were added/removed
+			//  (added/removed to the entity with a different source)
 			Set<Map.Entry<PowerIdentifier, ResourceLocation>> removed = Sets.difference(oldValue.sources().entries(), newValue.sources().entries());
 			Set<Map.Entry<PowerIdentifier, ResourceLocation>> added = Sets.difference(newValue.sources().entries(), oldValue.sources().entries());
 
-			//  Iterate through all the powers that has been removed/added
 			removed.forEach(entry -> oldValue.invokeCallback(entry.getKey(), instance -> instance.onRemoved(holder)));
 			added.forEach(entry -> newValue.invokeCallback(entry.getKey(), instance -> instance.onAdded(holder)));
 
@@ -218,7 +223,7 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 			}
 
 			else {
-				identity = identity.apply2stable((unit, o) -> unit, DataResult.error(() -> "Couldn't transfer old data of " + entry.id().asDisplayString(false) + ", as it's now using a different power type!"));
+				identity = identity.apply2stable((unit, o) -> unit, DataResult.error(() -> "Could not transfer old data of %s, as it is now using a different type!".formatted(entry.id().asDisplayString(false))));
 			}
 
 			instancesMap.put(powerId, instance);

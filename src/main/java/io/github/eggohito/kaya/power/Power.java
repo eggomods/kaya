@@ -246,6 +246,15 @@ public interface Power extends ContextUser {
 
 		}
 
+		public void onInit(Entity holder, boolean refreshed) {
+
+			if (!refreshed) {
+				this.onInit(holder); //  FIXME: emulated old behavior. remove me!!
+			}
+
+		}
+
+		@Deprecated(forRemoval = true)
 		public void onInit(Entity holder) {
 
 		}

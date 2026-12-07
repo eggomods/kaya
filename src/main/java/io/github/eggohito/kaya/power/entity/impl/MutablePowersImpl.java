@@ -12,7 +12,6 @@ import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.power.custom.MultiplePower;
 import io.github.eggohito.kaya.power.entity.MutablePowers;
-import io.github.eggohito.kaya.power.entity.Powers;
 import io.github.eggohito.kaya.power.manager.PowerManager;
 import io.github.eggohito.kaya.registry.attachment.KayaEntityAttachments;
 import io.github.eggohito.kaya.util.MiscUtil;
@@ -127,20 +126,38 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 	}
 
 
-	private static void onReload(ServerPlayer player, boolean joined) {
+	private static void onResourceReload(ServerPlayer player, boolean joined) {
 
-		if (joined || !Powers.has(player)) {
+		if (joined) {
 			return;
 		}
 
-		RegistryOps<Tag> ops = player.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		for (var level : player.server.getAllLevels()) {
+
+			for (var entity : level.getAllEntities()) {
+				onReload(entity);
+			}
+
+		}
+
+	}
+
+	private static void onReload(Entity holder) {
+
+		MutablePowers mutable = MutablePowers.getNullable(holder);
+		RegistryOps<Tag> ops = holder.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+
+		if (mutable == null) {
+			return;
+		}
 
 		Map<PowerIdentifier, Tag> pendingDataSync = new Object2ObjectOpenHashMap<>();
 		Map<PowerIdentifier, Power.Type<?>> oldTypes = new Object2ObjectOpenHashMap<>();
 
-		try (MutablePowers mutable = MutablePowers.create(player)) {
+		try (mutable) {
 
-			//  Revoke all unregistered powers, and cache the old data of those that are on the entity
+			//  revoke all powers, and cache its previous data and type
+			//  (unregistered powers will not have its type or data cached and stays removed)
 			for (var id : mutable.getAllIds()) {
 
 				if (!PowerManager.getInstance().contains(id)) {
@@ -149,7 +166,7 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 						mutable.revoke(id, source);
 					}
 
-					Kaya.LOGGER.warn("Removed unregistered {} from entity {}!", id.asDisplayString(false), player.getName().getString());
+					Kaya.LOGGER.warn("Removed unregistered {} from entity {}!", id.asDisplayString(false), holder.getName().getString());
 
 				}
 
@@ -162,15 +179,16 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 					MiscUtil.handleResult(
 						oldInstance.encodeData(ops),
 						tag -> pendingDataSync.put(id, tag),
-						warning -> Kaya.LOGGER.warn("Found warnings while encoding old data of {} from entity {} during the update process: {}", id.asDisplayString(false), player.getName().getString(), warning),
-						error -> Kaya.LOGGER.warn("Couldn't encode old data of {} from entity {} during the update process (skipping): {}", id.asDisplayString(false), player.getName().getString(), error)
+						warning -> Kaya.LOGGER.warn("Found warnings while encoding old data of {} from entity {} during the update process: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+						error -> Kaya.LOGGER.warn("Could not encode old data of {} from entity {} during the update process (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
 					);
 
 				}
 
 			}
 
-			//  Re-grant all the existing powers and restore its old data
+			//  grant all powers back and check if it's previous and current type is the same. if so, try to decode
+			//  and migrate its previous cached data
 			for (var id : mutable.getAllIds()) {
 
 				for (var source : mutable.getSources(id)) {
@@ -187,13 +205,13 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 						MiscUtil.handleResult(
 							newInstance.decodeData(ops, oldData),
 							Consumers.nop(),
-							warning -> Kaya.LOGGER.warn("Found warnings while decoding old data of {} from entity {} during the update process: {}", id.asDisplayString(false), player.getName().getString(), warning),
-							error -> Kaya.LOGGER.warn("Couldn't decode old data of {} from entity {} during the update process (skipping): {}", id.asDisplayString(false), player.getName().getString(), error)
+							warning -> Kaya.LOGGER.warn("Found warnings while decoding old data of {} from entity {} during the reloading process: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+							error -> Kaya.LOGGER.warn("Could not decode old data of {} from entity {} during the reloading process (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
 						);
 					}
 
 					else {
-						Kaya.LOGGER.warn("Couldn't transfer old data of {} from entity {}, as it's now using a different power type!", id.asDisplayString(false), player.getName().getString());
+						Kaya.LOGGER.warn("Could not transfer old data of {} from entity {}, as it is now using a different type!", id.asDisplayString(false), holder.getName().getString());
 					}
 
 				}
@@ -203,7 +221,7 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 		}
 
 		if (!pendingDataSync.isEmpty()) {
-			MiscUtil.broadcastCustomToAll(player, () -> new ClientboundUpdatePowerDataPacket(player.getId(), pendingDataSync));
+			MiscUtil.broadcastCustomToAll(holder, () -> new ClientboundUpdatePowerDataPacket(holder.getId(), pendingDataSync));
 		}
 
 	}
@@ -211,7 +229,7 @@ public final class MutablePowersImpl extends AbstractPowers implements MutablePo
 
 	static {
 		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(PowerManager.ID, ID);
-		ServerResourceLoadingEvents.RELOAD.register(ID, MutablePowersImpl::onReload);
+		ServerResourceLoadingEvents.RELOAD.register(ID, MutablePowersImpl::onResourceReload);
 	}
 
 }
