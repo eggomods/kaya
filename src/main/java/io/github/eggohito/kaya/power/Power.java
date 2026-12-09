@@ -6,10 +6,7 @@ import com.mojang.serialization.*;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.condition.Condition;
-import io.github.eggohito.kaya.context.Context;
-import io.github.eggohito.kaya.context.ContextUser;
-import io.github.eggohito.kaya.context.ContextValidatable;
-import io.github.eggohito.kaya.context.ContextValidator;
+import io.github.eggohito.kaya.context.*;
 import io.github.eggohito.kaya.context.parameter.ContextParameter;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowerDataPacket;
 import io.github.eggohito.kaya.power.entity.Powers;
@@ -17,7 +14,6 @@ import io.github.eggohito.kaya.power.manager.PowerManager;
 import io.github.eggohito.kaya.provider.custom.bool.BooleanProvider;
 import io.github.eggohito.kaya.provider.custom.bool.ConstantBooleanProvider;
 import io.github.eggohito.kaya.registry.KayaRegistries;
-import io.github.eggohito.kaya.registry.context.KayaContextParameters;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.Reporter;
 import io.github.eggohito.kaya.util.alias.FixedRegistryAlias;
@@ -169,9 +165,7 @@ public interface Power extends ContextUser {
 		}
 
 		public Context.Builder createHolderContextBuilder(Entity holder) {
-			return new Context.Builder()
-				.withReporter(new Reporter("{\"" + this.id() + "\"}"))
-				.withRequired(KayaContextParameters.THIS_ENTITY, holder);
+			return ContextHelper.builderForEntity(holder).withReporter(new Reporter("{\"" + this.id() + "\"}"));
 		}
 
 		public Context createHolderContext(Entity holder) {
@@ -199,8 +193,8 @@ public interface Power extends ContextUser {
 				MiscUtil.handleResult(
 					this.encodeData(ops),
 					tag -> MiscUtil.broadcastCustomToAll(holder, () -> new ClientboundUpdatePowerDataPacket(holder.getId(), id, tag)),
-					warning -> Kaya.LOGGER.warn("Found warnings while encoding data of instance for {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), warning),
-					error -> Kaya.LOGGER.error("Couldn't encode and send data of instance for {} on entity {} (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
+					warning -> Kaya.LOGGER.warn("Found warnings while encoding data of {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+					error -> Kaya.LOGGER.error("Could not encode and send data of {} on entity {} (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
 				);
 			}
 
