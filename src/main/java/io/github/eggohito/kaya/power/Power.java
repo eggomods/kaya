@@ -35,6 +35,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 	<p>A power gives a certain "ability" to an entity upon being granted. As for what kind of "ability" it provides will
@@ -150,7 +151,7 @@ public interface Power extends ContextUser {
 		protected final P power;
 
 		protected Instance(@NotNull P power) {
-			this.id = PowerManager.getInstance().getKeyAsResult(power).getOrThrow(error -> new IllegalStateException("Tried to created an instance of an unregistered power!"));
+			this.id = PowerManager.getInstance().getKeyAsResult(power).getOrThrow(error -> new IllegalStateException("Tried to create an instance of an unregistered power!"));
 			this.power = power;
 		}
 
@@ -164,14 +165,31 @@ public interface Power extends ContextUser {
 			power.validate(validator);
 		}
 
+		/**
+		 *
+		 * @param holder the holder of the power
+		 * @return a simple context builder that contains the
+		 * {@link io.github.eggohito.kaya.registry.context.KayaContextParameters#THIS_ENTITY kaya:this_entity} context
+		 * parameter that refers to {@code holder}
+		 */
 		public Context.Builder createHolderContextBuilder(Entity holder) {
 			return ContextHelper.builderForEntity(holder).withReporter(new Reporter("{\"" + this.id() + "\"}"));
 		}
 
+		/**
+		 * @param holder the holder of the power
+		 * @return a simple context that contains the
+		 * {@link io.github.eggohito.kaya.registry.context.KayaContextParameters#THIS_ENTITY kaya:this_entity} context
+		 * parameter that refers to {@code holder}
+		 */
 		public Context createHolderContext(Entity holder) {
 			return this.createHolderContextBuilder(holder).build(holder.level());
 		}
 
+		/**
+		 * Synchronize the data of this power to the client.
+		 * @param holder the holder of the power
+		 */
 		public final void syncData(Entity holder) {
 
 			if (!Powers.has(holder) || (holder instanceof LivingEntity living && living.isDeadOrDying())) {
@@ -200,6 +218,42 @@ public interface Power extends ContextUser {
 
 		}
 
+		/**
+		 * Encodes the data of the power generically.
+		 *
+		 * <h2>Usage</h2>
+		 * The data can be encoded using a {@link MapCodec} or be encoded manually by using {@link Codec} and providing
+		 * a field in the {@code prefix}.
+		 *
+		 * <h2>Examples</h2>
+		 * <h3>With a map codec</h3>
+		 * <pre>{@code
+		 * private static final MapCodec<Long> POINTS_CODEC = Codec.LONG.fieldOf("points");
+		 *
+		 * private long points = 0;
+		 *
+		 * @Override
+		 * public <O> RecordBuilder<O> encodeData(DynamicOps<O> ops, RecordBuilder<O> prefix) {
+		 *     return POINTS_CODEC.encode(this.points, ops, prefix);
+		 * }
+		 * }</pre>
+		 *
+		 * <h3>Manually</h3>
+		 * <pre>{@code
+		 * private long points = 0;
+		 *
+		 * @Override
+		 * public <O> RecordBuilder<O> encodeData(DynamicOps<O> ops, RecordBuilder<O> prefix) {
+		 *     return prefix.add("points", Codec.LONG.encodeStart(ops, this.points));
+		 * }
+		 * }</pre>
+		 *
+		 * @param ops the {@linkplain DynamicOps ops} to be used for encoding
+		 * @param prefix the output to encode to
+		 * @param <O> the type of the output, as dictated by the {@code ops}
+		 *
+		 * @return the {@code prefix} with the value of the fields encoded in
+		 */
 		public <O> RecordBuilder<O> encodeData(DynamicOps<O> ops, RecordBuilder<O> prefix) {
 			return prefix;
 		}
@@ -208,6 +262,93 @@ public interface Power extends ContextUser {
 			return this.encodeData(ops, ops.mapBuilder()).build(ops.empty());
 		}
 
+		/**
+		 * Decodes the data of the power generically.
+		 *
+		 * <h2>Usage</h2>
+		 * <p>The data can be decoded using a {@link MapCodec}. If the decoding process fails, an error will
+		 * be displayed in the output log, unless you set a partial/default value (via {@link DataResult#setPartial(Object)}),
+		 * in which case, only a warning will be displayed.</p>
+		 *
+		 * <p>To actually apply the changes from the decoded data, you will need to set the values of the fields used
+		 * by the instance in this method, and {@linkplain DataResult#map(Function) map} the result to {@link Unit}
+		 * after.</p>
+		 *
+		 * <h2>Examples:</h2>
+		 * <h3>With map codec</h3>
+		 * <pre>{@code
+		 * private static final MapCodec<Long> POINTS_CODEC = Codec.LONG.fieldOf("points");
+		 *
+		 * private long points = 0;
+		 *
+		 * @Override
+		 * public <I> DataResult<Unit> decodeData(DynamicOps<I> ops, MapLike<I> mapInput) {
+		 *     return POINTS_CODEC.decode(ops, mapInput) // Decode the points from the input
+		 *         .map(value -> this.points = value) // Set the value of the 'points' field accordingly
+		 *         .map(ignored -> Unit.INSTANCE); // Map the result to unit as required by the method's return type
+		 * }
+		 *
+		 * }</pre>
+		 *
+		 * <h3>With partial/default value</h3>
+		 * <pre>{@code
+		 * private static final MapCodec<Long> POINTS_CODEC = Codec.LONG.fieldOf("points").setPartial(() -> 100L);
+		 *
+		 * private long points = 0;
+		 *
+		 * @Override
+		 * public <I> DataResult<Unit> decodeData(DynamicOps<I> ops, MapLike<I> mapInput) {
+		 *
+		 *     //  Decode the points from the input. If it errs, the codec will automatically provide a partial value
+		 *     DataResult<Long> pointsResult = POINTS_CODEC
+		 *         .decode(ops, mapInput)
+		 *         .mapError(error -> "Could not decode points, using 100 as default: " + error);
+		 *
+		 *     // Set the value of the 'points' field accordingly.
+		 *     // This is safe since it's guaranteed that the result either has a value or a partial value
+		 *     this.points = pointsResult.getPartialOrThrow();
+		 *
+		 *     //  Map the result to unit as required by the method's return type
+		 *     return pointsResult.map(ignored -> Unit.INSTANCE);
+		 *
+		 * }
+		 * }</pre>
+		 *
+		 * <h3>Manually</h3>
+		 * <pre>{@code
+		 * private long points = 0;
+		 *
+		 * @Override
+		 * public <I> DataResult<Unit> decodeData(DynamicOps<I> ops, MapLike<I> mapInput) {
+		 *
+		 *     // Get the element from the "points" field
+		 *     I element = mapInput.get("points");
+		 *
+		 *     //  Check if it actually exists before decoding it
+		 *     if (element == null) {
+		 *         return DataResult.error(() -> "Key 'points' is not present in map: " + mapInput);
+		 *     }
+		 *
+		 *     //  Decode the element from the "points" field
+		 *     DataResult<Long> pointsResult = Codec.LONG.parse(ops, element);
+		 *
+		 *     //  Check if the decoding result was a success/has a partial value
+		 *     if (pointsResult.hasResultOrPartial()) {
+		 *         this.points = pointsResult.getPartialOrThrow();
+		 *     }
+		 *
+		 *     //  Map the result to unit as required by the method's return type
+		 *     return pointsResult.map(ignored -> Unit.INSTANCE);
+		 *
+		 * }
+		 * }</pre>
+		 *
+		 * @param ops the {@linkplain DynamicOps ops} to be used for decoding
+		 * @param mapInput the input to decode
+		 * @param <I> the type of the input, as dictated by the {@code ops}
+		 *
+		 * @return a {@linkplain Unit unit} {@linkplain DataResult data result}
+		 */
 		public <I> DataResult<Unit> decodeData(DynamicOps<I> ops, MapLike<I> mapInput) {
 			return DataResult.success(Unit.INSTANCE);
 		}
@@ -216,30 +357,74 @@ public interface Power extends ContextUser {
 			return ops.getMap(input).flatMap(mapInput -> this.decodeData(ops, mapInput));
 		}
 
+		/**
+		 *  <p>Invoked when the power is granted.</p>
+		 *
+		 *  @param holder the holder of the power
+		 */
 		public void onAdded(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked when the power is granted for the first time.</p>
+		 *
+		 *  @param holder the holder of the power
+		 */
 		public void onGranted(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked when the power is revoked.</p>
+		 *
+		 *  @param holder the holder of the power
+		 */
 		public void onRemoved(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked when the power is revoked from {@code holder} for the last time.</p>
+		 *
+		 *  @param holder the holder of the power
+		 *  @apiNote This will <b>not</b> be invoked when the power attachment of {@code holder} is initialized
+		 */
 		public void onRevoked(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked when the {@code holder} is a {@linkplain net.minecraft.world.entity.player.Player player}
+		 *  that respawned.</p>
+		 *
+		 *  @param holder the holder of the power
+		 */
 		public void onRespawned(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked every tick in both the client and the server if {@link #shouldTick(Entity)} is true.</p>
+		 *
+		 *  @param holder the holder of the power
+		 */
 		public void onTick(Entity holder) {
 
 		}
 
+		/**
+		 *  <p>Invoked when the power attachment of {@code holder} is initialized, which can happen in one of the
+		 *  following scenarios:</p>
+		 *
+		 *  <ul>
+		 *      <li>The attachment was set when the entity was loaded.</li>
+		 *      <li>The {@link net.minecraft.server.commands.ReloadCommand /reload} command was executed.</li>
+		 *  </ul>
+		 *
+		 *  @param holder the holder of the power attachment (and to an extent, this instance)
+		 *  @param refreshed whether the {@code /reload} command was executed
+		 */
 		public void onInit(Entity holder, boolean refreshed) {
 
 			if (!refreshed) {
@@ -248,19 +433,36 @@ public interface Power extends ContextUser {
 
 		}
 
+		/**
+		 *  Use {@link #onInit(Entity, boolean)} instead.
+		 */
 		@Deprecated(forRemoval = true)
 		public void onInit(Entity holder) {
 
 		}
 
+		/**
+		 *  @param holder the holder of the power
+		 *  @return whether the power's data should be unmodifiable by commands (such as {@link net.minecraft.server.commands.data.DataCommands /data})
+		 */
 		public boolean isImmutable(Entity holder) {
 			return true;
 		}
 
+		/**
+		 *  @param holder the holder of the power
+		 *  @return whether {@link #onTick(Entity)} should be invoked every tick
+		 */
 		public boolean shouldTick(Entity holder) {
 			return false;
 		}
 
+		/**
+		 *  @param context the context to evaluate
+		 *  @return whether the power should be considered "active"
+		 *
+		 *  @see Properties#active(Context)
+		 */
 		public boolean isActive(Context context) {
 			return power.properties().active(context);
 		}
