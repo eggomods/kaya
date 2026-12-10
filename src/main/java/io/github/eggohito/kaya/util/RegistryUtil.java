@@ -13,7 +13,7 @@ import java.util.Objects;
 public final class RegistryUtil {
 
 	public static <T> ResourceLocation getId(Registry<T> registry, T obj) {
-		return Objects.requireNonNull(registry.getKey(obj));
+		return Objects.requireNonNull(registry.getKey(obj), "Unregistered element in %s: %s".formatted(registry.key(), obj));
 	}
 
 	public static <T> String getNamespace(Registry<T> registry, T obj) {

@@ -3,12 +3,12 @@ package io.github.eggohito.kaya.power.manager;
 import com.mojang.serialization.DataResult;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.manager.ContentAndTagManager;
+import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
 import io.github.eggohito.kaya.resource.DependencyList;
-import io.github.eggohito.kaya.util.services.KayaServices;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -54,11 +54,8 @@ public interface PowerManager extends ContentAndTagManager<PowerIdentifier, Powe
 		return this.getKeyAsResult(power).getOrThrow();
 	}
 
-	@ApiStatus.Internal
-	void init();
-
 	static PowerManager getInstance() {
-		return KayaServices.MANAGERS.getOrThrow(KayaManagerKeys.POWER);
+		return Managers.INSTANCE.getOrThrow(KayaManagerKeys.POWER);
 	}
 
 }

@@ -3,8 +3,8 @@ package io.github.eggohito.kaya.key.manager;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.key.KeyState;
 import io.github.eggohito.kaya.manager.Manager;
+import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
-import io.github.eggohito.kaya.util.services.KayaServices;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -20,11 +20,8 @@ public interface KeyStateManager extends Manager {
 
 	Optional<KeyState> getPreviousState(UUID uuid, String key);
 
-	@ApiStatus.Internal
-	void init();
-
 	static KeyStateManager getInstance() {
-		return KayaServices.MANAGERS.getOrThrow(KayaManagerKeys.KEY_STATE);
+		return Managers.INSTANCE.getOrThrow(KayaManagerKeys.KEY_STATE);
 	}
 
 }

@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 
 public final class KayaManagerKeys {
 
-	private static final ResourceLocation ROOT_ID = Kaya.id("manager");
+	public static final ResourceLocation ROOT_ID = Kaya.id("manager");
 
 	public static final ResourceKey<ActionManager> ACTION = create("action");
 	public static final ResourceKey<ConditionManager> CONDITION = create("condition");
