@@ -18,6 +18,7 @@ public final class KayaSlotProviderTypes {
 
 	public static final SlotProvider.Type<FromBlockSlotProvider> FROM_BLOCK = registerInternal("from_block", FromBlockSlotProvider.CODEC, FromBlockSlotProvider.STREAM_CODEC);
 	public static final SlotProvider.Type<FromEntitySlotProvider> FROM_ENTITY = registerInternal("from_entity", FromEntitySlotProvider.CODEC, FromEntitySlotProvider.STREAM_CODEC);
+	public static final SlotProvider.Type<FromPowerSlotProvider> FROM_POWER = registerInternal("from_power", FromPowerSlotProvider.CODEC, FromPowerSlotProvider.STREAM_CODEC);
 
 	public static void registerAll() {
 		SlotProvider.Type.ALIASES.addPathAlias("block", FROM_BLOCK);
