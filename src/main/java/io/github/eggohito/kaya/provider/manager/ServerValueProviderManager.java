@@ -2,6 +2,7 @@ package io.github.eggohito.kaya.provider.manager;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentManager;
@@ -25,17 +26,19 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.Registry;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.text.WordUtils;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -55,8 +58,8 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	private static final Pattern TO_WHITESPACE_PATTERN = Pattern.compile("[._\\-/]");
 
-	protected final String name;
-	protected final Logger logger;
+	private final String name;
+	private final Logger logger;
 
 	@Getter
 	private final String kindNamespace;
@@ -68,59 +71,60 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 	@Getter
 	private final DependencyList dependencies;
 
-	private final ResourceLocation managerId;
-	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
-
 	protected final ValueProvider.Kind<P> kind;
 	protected final JsonFileToIdConverter loader;
 
 	protected final CustomPacketPayload.Type<ClientboundUpdateValueProvidersPacket> packetType;
 	protected final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateValueProvidersPacket> packetCodec;
 
+	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
+
 	protected ServerValueProviderManager(ValueProvider.Kind<P> kind, String prefix, String suffix) {
 
-		ResourceLocation id = RegistryUtil.getId(KayaRegistries.VALUE_PROVIDER_KIND, kind);
-		String kindType = TO_WHITESPACE_PATTERN.matcher(id.getPath()).replaceAll(" ");
+		ResourceLocation kindId = RegistryUtil.getId(KayaRegistries.VALUE_PROVIDER_KIND, kind);
+		String kindType = TO_WHITESPACE_PATTERN.matcher(kindId.getPath()).replaceAll(" ");
 
-		this.kindNamespace = id.getNamespace();
+		this.name = StringUtils.capitalize(kindType + " provider manager");
+		this.logger = LoggerFactory.getLogger(prefix + WordUtils.capitalize(kindType).replace(" ", "") + suffix);
+
+		this.kindNamespace = kindId.getNamespace();
 		this.kindType = kindType;
 
-		this.name = kindType + " manager";
-		this.logger = LoggerFactory.getLogger(prefix + WordUtils.capitalize(kindType).replace(" ", "") + suffix);
-		this.id = id;
-		this.dependencies = new DependencyList(id);
-		this.managerId = id.withPrefix("manager/");
+		ResourceKey<? extends Registry<P>> registryKey = kind.registryKey();
+		ResourceLocation id = ValueProviderManager.getId(kind);
 
-		id = kind.registryKey().location();
+		this.id = id;
+		this.dependencies = Util.make(new DependencyList(id), dependencies -> dependencies.add(PowerManager.ID));
 
 		this.kind = kind;
-		this.loader = JsonFileToIdConverter.of(id.getNamespace() + "/" + id.getPath());
+		this.loader = JsonFileToIdConverter.registry(registryKey);
 
-		this.packetType = new CustomPacketPayload.Type<>(this.managerId);
+		this.packetType = new CustomPacketPayload.Type<>(id);
 		this.packetCodec = this.createPacketCodec(kind);
 
 	}
 
 	public ServerValueProviderManager(String name, ValueProvider.Kind<P> kind) {
 
-		ResourceLocation id = RegistryUtil.getId(KayaRegistries.VALUE_PROVIDER_KIND, kind);
-		String kindType = TO_WHITESPACE_PATTERN.matcher(id.getPath()).replaceAll(" ");
+		ResourceLocation kindId = RegistryUtil.getId(KayaRegistries.VALUE_PROVIDER_KIND, kind);
+		String kindType = TO_WHITESPACE_PATTERN.matcher(kindId.getPath()).replaceAll(" ");
 
-		this.kindNamespace = id.getNamespace();
+		this.name = StringUtils.capitalize(name);
+		this.logger = LoggerFactory.getLogger(name);
+
+		this.kindNamespace = kindId.getNamespace();
 		this.kindType = kindType;
 
-		this.name = name;
-		this.logger = LoggerFactory.getLogger(name);
-		this.id = id;
-		this.dependencies = new DependencyList(id);
-		this.managerId = id.withPrefix("manager/");
+		ResourceKey<? extends Registry<P>> registryKey = kind.registryKey();
+		ResourceLocation id = ValueProviderManager.getId(kind);
 
-		id = kind.registryKey().location();
+		this.id = id;
+		this.dependencies = Util.make(new DependencyList(id), dependencies -> dependencies.add(PowerManager.ID));
 
 		this.kind = kind;
-		this.loader = JsonFileToIdConverter.of(id.getNamespace() + "/" + id.getPath());
+		this.loader = JsonFileToIdConverter.registry(registryKey);
 
-		this.packetType = new CustomPacketPayload.Type<>(this.managerId);
+		this.packetType = new CustomPacketPayload.Type<>(id);
 		this.packetCodec = this.createPacketCodec(kind);
 
 	}
@@ -135,15 +139,13 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 		this.assertRegistered();
 
 		PayloadTypeRegistry.playS2C().register(this.packetType, this.packetCodec);
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(this.getFabricId(), this::withRegistries);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(this.id(), this::withRegistries);
 
-		this.dependencies().add(PowerManager.ID);
+		ServerPlayConnectionEvents.INIT.addPhaseOrdering(PowerManager.ID, this.id());
+		ServerPlayConnectionEvents.INIT.register(this.id(), (handler, server) -> this.send(handler.player));
 
-		ServerPlayConnectionEvents.INIT.addPhaseOrdering(PowerManager.ID, this.getFabricId());
-		ServerPlayConnectionEvents.INIT.register(this.getFabricId(), (handler, server) -> this.send(handler.player));
-
-		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(PowerManager.ID, this.getFabricId());
-		ServerResourceLoadingEvents.RELOAD.register(this.getFabricId(), (player, joined) -> {
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(PowerManager.ID, this.id());
+		ServerResourceLoadingEvents.RELOAD.register(this.id(), (player, joined) -> {
 
 			if (!joined) {
 				this.send(player);
@@ -155,7 +157,7 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	@Override
 	public ResourceLocation getFabricId() {
-		return managerId;
+		return this.id();
 	}
 
 	@Override
@@ -165,7 +167,7 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	@Override
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
-		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.registries.createSerializationContext(JsonOps.INSTANCE), this.logger::error), backgroundExecutor)
+		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.ops, this.logger::error), backgroundExecutor)
 			.thenCompose(barrier::wait)
 			.thenAcceptAsync(this::apply, gameExecutor);
 	}
@@ -176,7 +178,7 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 	}
 
 	private ServerValueProviderManager<P> withRegistries(HolderLookup.Provider registries) {
-		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		return this;
 	}
 
@@ -186,7 +188,6 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	private void apply(Map<ResourceLocation, JsonWithSource> pending) {
 
-		RegistryOps<JsonElement> ops = this.registries.createSerializationContext(JsonOps.INSTANCE);
 		Map<ResourceLocation, P> builder = new Object2ObjectLinkedOpenHashMap<>();
 
 		if (!pending.isEmpty()) {
@@ -196,7 +197,7 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 		pending.forEach((id, jsonWithSource) -> {
 
 			ResourceLocationUtil.setCurrent(id);
-			this.kind.codec().parse(ops, jsonWithSource.json())
+			this.kind.codec().parse(this.ops, jsonWithSource.json())
 				.ifSuccess(provider -> builder.put(id, provider))
 				.ifError(error -> this.logger.error("Error trying to parse {} provider from data pack [{}] (skipping): {}", this.kindType, jsonWithSource.source(), error.message()));
 

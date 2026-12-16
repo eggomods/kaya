@@ -20,4 +20,8 @@ public interface ValueProviderManager<P extends ValueProvider<?>> extends Conten
 		return Managers.INSTANCE.getOrThrow(kind.registryKey());
 	}
 
+	static ResourceLocation getId(ValueProvider.Kind<?> kind) {
+		return kind.registryKey().location().withPrefix("manager/");
+	}
+
 }

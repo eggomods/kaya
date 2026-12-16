@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.action.Action;
 import io.github.eggohito.kaya.action.ActionHolder;
@@ -16,15 +17,12 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerPlayer;
@@ -51,7 +49,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	private final TagLoader<ActionHolder<?>> tagLoader = new TagLoader<>((id, required) -> this.getAsResult(id).result(), Registries.tagsDirPath(KayaRegistryKeys.ACTION));
 
 	private volatile Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags = Map.of();
-	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
+	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
 	public ResourceLocation getFabricId() {
@@ -67,9 +65,9 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
 
 		CompletableFuture<Map<ResourceLocation, JsonWithSource>> pendingActions = CompletableFuture
-			.supplyAsync(() -> MiscUtil.collectJson(manager, contentLoader, this.registries.createSerializationContext(JsonOps.INSTANCE), LOGGER::error), backgroundExecutor);
+			.supplyAsync(() -> MiscUtil.collectJson(manager, this.contentLoader, this.ops, LOGGER::error), backgroundExecutor);
 		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> pendingTags = CompletableFuture
-			.supplyAsync(() -> tagLoader.load(manager), backgroundExecutor);
+			.supplyAsync(() -> this.tagLoader.load(manager), backgroundExecutor);
 
 		return pendingActions.thenCombine(pendingTags, Pair::of)
 			.thenCompose(barrier::wait)
@@ -101,7 +99,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	}
 
 	private ServerActionManager withRegistries(@NotNull HolderLookup.Provider registries) {
-		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		return this;
 	}
 
@@ -111,8 +109,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 	private void apply(Map<ResourceLocation, JsonWithSource> pendingActions, Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags) {
 
-		RegistryOps<JsonElement> ops = this.registries.createSerializationContext(JsonOps.INSTANCE);
-		Map<ResourceLocation, ActionHolder<?>> builder = new Object2ObjectLinkedOpenHashMap<>();
+		ImmutableMap.Builder<ResourceLocation, ActionHolder<?>> builder = ImmutableMap.builder();
 
 		if (!pendingActions.isEmpty()) {
 			LOGGER.info("Parsing actions from data packs...");
@@ -122,7 +119,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 			ResourceLocationUtil.setCurrent(id);
 			MiscUtil.handleResult(
-				Action.CODEC.parse(ops, jsonWithSource.json()),
+				Action.CODEC.parse(this.ops, jsonWithSource.json()),
 				action -> builder.put(id, new ActionHolder<>(id, action)),
 				warning -> LOGGER.warn("Found warning(s) while parsing action \"{}\" from data pack [{}]: {}", id, jsonWithSource.source(), warning),
 				error -> LOGGER.error("Error trying to parse action \"{}\" from data pack [{}] (skipping): {}", id, jsonWithSource.source(), error)
@@ -132,7 +129,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 		});
 
-		this.contents = ImmutableMap.copyOf(builder);
+		this.contents = builder.build();
 		this.pendingTags = pendingTags;
 
 		if (!this.contents.isEmpty()) {

@@ -3,6 +3,7 @@ package io.github.eggohito.kaya.condition.manager;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
@@ -13,14 +14,11 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
@@ -41,7 +39,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	private static final Logger LOGGER = LogUtils.getLogger();
 
 	private final JsonFileToIdConverter loader = JsonFileToIdConverter.registry(KayaRegistryKeys.CONDITION);
-	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
+	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
 	public ResourceLocation getFabricId() {
@@ -55,7 +53,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	@Override
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
-		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, loader, this.registries.createSerializationContext(JsonOps.INSTANCE), LOGGER::error), backgroundExecutor)
+		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.ops, LOGGER::error), backgroundExecutor)
 			.thenCompose(barrier::wait)
 			.thenAcceptAsync(this::apply, gameExecutor);
 	}
@@ -77,7 +75,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	}
 
 	private ServerConditionManager withRegistries(@NotNull HolderLookup.Provider registries) {
-		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		return this;
 	}
 
@@ -87,8 +85,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	private void apply(Map<ResourceLocation, JsonWithSource> pending) {
 
-		RegistryOps<JsonElement> ops = this.registries.createSerializationContext(JsonOps.INSTANCE);
-		Map<ResourceLocation, Condition> builder = new Object2ObjectLinkedOpenHashMap<>();
+		ImmutableMap.Builder<ResourceLocation, Condition> builder = ImmutableMap.builder();
 
 		if (!pending.isEmpty()) {
 			LOGGER.info("Parsing conditions from data packs...");
@@ -98,7 +95,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 			ResourceLocationUtil.setCurrent(id);
 			MiscUtil.handleResult(
-				Condition.CODEC.parse(ops, jsonWithSource.json()),
+				Condition.CODEC.parse(this.ops, jsonWithSource.json()),
 				condition -> builder.put(id, condition),
 				warning -> LOGGER.warn("Found warning(s) while parsing condition \"{}\" from data pack [{}]: {}", id, jsonWithSource.source(), warning),
 				error -> LOGGER.error("Error trying to parse condition \"{}\" from data pack [{}] (skipping): {}", id, jsonWithSource.source(), error)
@@ -108,7 +105,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 		});
 
-		this.contents = ImmutableMap.copyOf(builder);
+		this.contents = builder.build();
 
 		if (!this.contents.isEmpty()) {
 			LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", this.contents.size());
