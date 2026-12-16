@@ -3,7 +3,6 @@ package io.github.eggohito.kaya.condition.manager;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
 import com.mojang.logging.LogUtils;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
@@ -21,12 +20,11 @@ import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -43,9 +41,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	private static final Logger LOGGER = LogUtils.getLogger();
 
 	private final JsonFileToIdConverter loader = JsonFileToIdConverter.registry(KayaRegistryKeys.CONDITION);
-
 	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
-	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
 	public ResourceLocation getFabricId() {
@@ -59,9 +55,9 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	@Override
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
-		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, loader, ops, LOGGER::error), backgroundExecutor)
+		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, loader, this.registries.createSerializationContext(JsonOps.INSTANCE), LOGGER::error), backgroundExecutor)
 			.thenCompose(barrier::wait)
-			.thenAcceptAsync(pending -> this.apply(manager, Profiler.get(), pending), gameExecutor);
+			.thenAcceptAsync(this::apply, gameExecutor);
 	}
 
 	@Override
@@ -81,22 +77,22 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	}
 
 	private ServerConditionManager withRegistries(@NotNull HolderLookup.Provider registries) {
-
 		this.registries = registries;
-		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
-
 		return this;
-
 	}
 
 	private void send(ServerPlayer recipient) {
 		ServerPlayNetworking.send(recipient, new ClientboundUpdateConditionsPacket(this.contents));
 	}
 
-	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pending) {
+	private void apply(Map<ResourceLocation, JsonWithSource> pending) {
 
+		RegistryOps<JsonElement> ops = this.registries.createSerializationContext(JsonOps.INSTANCE);
 		Map<ResourceLocation, Condition> builder = new Object2ObjectLinkedOpenHashMap<>();
-		LOGGER.info("Parsing conditions from data packs...");
+
+		if (!pending.isEmpty()) {
+			LOGGER.info("Parsing conditions from data packs...");
+		}
 
 		pending.forEach((id, jsonWithSource) -> {
 
@@ -113,8 +109,16 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 		});
 
 		this.contents = ImmutableMap.copyOf(builder);
-		LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", contents.size());
 
+		if (!this.contents.isEmpty()) {
+			LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", this.contents.size());
+		}
+
+	}
+
+	@Override
+	public String toString() {
+		return "Condition manager";
 	}
 
 }

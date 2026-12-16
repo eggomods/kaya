@@ -2,7 +2,6 @@ package io.github.eggohito.kaya.provider.manager;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonElement;
-import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.manager.AbstractContentManager;
@@ -32,6 +31,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
@@ -69,15 +69,13 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 	private final DependencyList dependencies;
 
 	private final ResourceLocation managerId;
+	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
 
 	protected final ValueProvider.Kind<P> kind;
 	protected final JsonFileToIdConverter loader;
 
 	protected final CustomPacketPayload.Type<ClientboundUpdateValueProvidersPacket> packetType;
 	protected final StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateValueProvidersPacket> packetCodec;
-
-	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
-	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	protected ServerValueProviderManager(ValueProvider.Kind<P> kind, String prefix, String suffix) {
 
@@ -87,10 +85,8 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 		this.kindNamespace = id.getNamespace();
 		this.kindType = kindType;
 
-		String name = prefix + WordUtils.capitalize(kindType).replace(" ", "") + suffix;
-
-		this.name = name;
-		this.logger = LoggerFactory.getLogger(name);
+		this.name = kindType + " manager";
+		this.logger = LoggerFactory.getLogger(prefix + WordUtils.capitalize(kindType).replace(" ", "") + suffix);
 		this.id = id;
 		this.dependencies = new DependencyList(id);
 		this.managerId = id.withPrefix("manager/");
@@ -169,14 +165,9 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	@Override
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
-		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.ops, this.logger::error), backgroundExecutor)
+		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.registries.createSerializationContext(JsonOps.INSTANCE), this.logger::error), backgroundExecutor)
 			.thenCompose(barrier::wait)
 			.thenAcceptAsync(this::apply, gameExecutor);
-	}
-
-	@Override
-	public String toString() {
-		return name;
 	}
 
 	private StreamCodec<RegistryFriendlyByteBuf, ClientboundUpdateValueProvidersPacket> createPacketCodec(ValueProvider.Kind<P> kind) {
@@ -185,12 +176,8 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 	}
 
 	private ServerValueProviderManager<P> withRegistries(HolderLookup.Provider registries) {
-
 		this.registries = registries;
-		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
-
 		return this;
-
 	}
 
 	private void assertRegistered() {
@@ -199,13 +186,17 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 
 	private void apply(Map<ResourceLocation, JsonWithSource> pending) {
 
+		RegistryOps<JsonElement> ops = this.registries.createSerializationContext(JsonOps.INSTANCE);
 		Map<ResourceLocation, P> builder = new Object2ObjectLinkedOpenHashMap<>();
-		this.logger.info("Parsing {} providers (implemented by \"{}\") from data packs...", this.kindType, this.kindNamespace);
+
+		if (!pending.isEmpty()) {
+			this.logger.info("Parsing {} providers (implemented by \"{}\") from data packs...", this.kindType, this.kindNamespace);
+		}
 
 		pending.forEach((id, jsonWithSource) -> {
 
 			ResourceLocationUtil.setCurrent(id);
-			this.kind.codec().parse(this.ops, jsonWithSource.json())
+			this.kind.codec().parse(ops, jsonWithSource.json())
 				.ifSuccess(provider -> builder.put(id, provider))
 				.ifError(error -> this.logger.error("Error trying to parse {} provider from data pack [{}] (skipping): {}", this.kindType, jsonWithSource.source(), error.message()));
 
@@ -214,7 +205,10 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 		});
 
 		this.contents = ImmutableMap.copyOf(builder);
-		this.logger.info("Finished parsing %1$s providers from data packs. Parsed %2$s %1$s provider(s)".formatted(this.kindType, this.size()));
+
+		if (!this.contents.isEmpty()) {
+			this.logger.info("Finished parsing %1$s providers from data packs. Parsed %2$s %1$s provider(s)".formatted(this.kindType, this.size()));
+		}
 
 	}
 
@@ -224,6 +218,11 @@ public class ServerValueProviderManager<P extends ValueProvider<?>> extends Abst
 			ServerPlayNetworking.send(recipient, new ClientboundUpdateValueProvidersPacket(this.contents));
 		}
 
+	}
+
+	@Override
+	public String toString() {
+		return name;
 	}
 
 	@AllArgsConstructor(access = AccessLevel.PRIVATE)
