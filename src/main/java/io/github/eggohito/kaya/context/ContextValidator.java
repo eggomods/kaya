@@ -2,13 +2,11 @@ package io.github.eggohito.kaya.context;
 
 import com.google.common.collect.Sets;
 import io.github.eggohito.kaya.context.parameter.ContextParameter;
-import io.github.eggohito.kaya.context.visitor.Visitor;
 import io.github.eggohito.kaya.util.Reporter;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.resources.ResourceKey;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Arrays;
@@ -24,71 +22,39 @@ public class ContextValidator {
 	private final Reporter reporter;
 
 	private final Optional<HolderLookup.Provider> resolver;
-	private final Set<ResourceKey<?>> visited;
 
-	ContextValidator(Parameters parameters, Reporter reporter, Optional<HolderLookup.Provider> resolver, Set<ResourceKey<?>> visited) {
+	ContextValidator(Parameters parameters, Reporter reporter, Optional<HolderLookup.Provider> resolver) {
 		this.parameters = parameters;
 		this.reporter = reporter;
 		this.resolver = resolver;
-		this.visited = visited;
 	}
 
 	public ContextValidator(Parameters parameters, Reporter reporter, @NotNull HolderLookup.Provider resolver) {
-		this(parameters, reporter, Optional.of(resolver), new ObjectOpenHashSet<>());
+		this(parameters, reporter, Optional.of(resolver));
 	}
 
 	public ContextValidator(Parameters parameters, Reporter reporter) {
-		this(parameters, reporter, Optional.empty(), new ObjectOpenHashSet<>());
+		this(parameters, reporter, Optional.empty());
 	}
 
 	public ContextValidator withParams(Parameters... params) {
-		return new ContextValidator(this.parameters().mergeAll(params), this.reporter(), this.resolver, this.visited);
+		return new ContextValidator(this.parameters().mergeAll(params), this.reporter(), this.resolver);
 	}
 
 	public ContextValidator withResolver(@NotNull HolderLookup.Provider resolver) {
-		return new ContextValidator(this.parameters(), this.reporter(), Optional.of(resolver), this.visited);
+		return new ContextValidator(this.parameters(), this.reporter(), Optional.of(resolver));
 	}
 
 	public ContextValidator forChild(String path) {
-		return new ContextValidator(this.parameters(), this.reporter().forChild(path), this.resolver, this.visited);
-	}
-
-	public ContextValidator visitChild(String path, ResourceKey<?> key) {
-		this.visited.add(key);
-		return new ContextValidator(this.parameters(), this.reporter().forChild(path), this.resolver, this.visited);
+		return new ContextValidator(this.parameters(), this.reporter().forChild(path), this.resolver);
 	}
 
 	public HolderLookup.Provider resolver() {
 		return resolver.orElseThrow(() -> new UnsupportedOperationException("References are not allowed!"));
 	}
 
-	public Visitor<ResourceKey<?>> visitor() {
-		return new Visitor<>() {
-
-			@Override
-			public boolean contains(ResourceKey<?> element) {
-				return visited.contains(element);
-			}
-
-			@Override
-			public boolean push(ResourceKey<?> element) {
-				return visited.add(element);
-			}
-
-			@Override
-			public void pop(ResourceKey<?> element) {
-				visited.remove(element);
-			}
-
-		};
-	}
-
 	public boolean allowsReferences() {
 		return resolver.isPresent();
-	}
-
-	public boolean hasVisited(ResourceKey<?> key) {
-		return visited.contains(key);
 	}
 
 	public void reportProblem(String message) {

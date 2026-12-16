@@ -19,12 +19,12 @@ public record ReferenceDirectionProvider(ResourceLocation value) implements Dire
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceDirectionProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceDirectionProvider::new);
 
 	@Override
-	public Kind<DirectionProvider> targetKind() {
+	public @NotNull Kind<DirectionProvider> referencedKind() {
 		return KayaValueProviderKinds.DIRECTION;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<DirectionProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<DirectionProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.DIRECTION_PROVIDER;
 	}
 

@@ -19,12 +19,12 @@ public record ReferenceSlotProvider(ResourceLocation value) implements SlotProvi
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceSlotProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceSlotProvider::new);
 
 	@Override
-	public Kind<SlotProvider> targetKind() {
+	public @NotNull Kind<SlotProvider> referencedKind() {
 		return KayaValueProviderKinds.SLOT;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<SlotProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<SlotProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.SLOT_PROVIDER;
 	}
 

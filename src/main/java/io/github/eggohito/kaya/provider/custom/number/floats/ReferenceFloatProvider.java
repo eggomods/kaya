@@ -19,12 +19,12 @@ public record ReferenceFloatProvider(ResourceLocation value) implements FloatPro
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceFloatProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceFloatProvider::new);
 
 	@Override
-	public Kind<FloatProvider> targetKind() {
+	public @NotNull Kind<FloatProvider> referencedKind() {
 		return KayaValueProviderKinds.FLOAT;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<FloatProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<FloatProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.FLOAT_PROVIDER;
 	}
 

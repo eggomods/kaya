@@ -18,12 +18,12 @@ public record ReferenceBooleanProvider(ResourceLocation value) implements Boolea
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceBooleanProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceBooleanProvider::new);
 
 	@Override
-	public Kind<BooleanProvider> targetKind() {
+	public @NotNull Kind<BooleanProvider> referencedKind() {
 		return KayaValueProviderKinds.BOOLEAN;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<BooleanProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<BooleanProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.BOOLEAN_PROVIDER;
 	}
 

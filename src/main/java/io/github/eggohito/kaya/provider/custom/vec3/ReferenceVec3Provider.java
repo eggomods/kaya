@@ -19,12 +19,12 @@ public record ReferenceVec3Provider(ResourceLocation value) implements Vec3Provi
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceVec3Provider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceVec3Provider::new);
 
 	@Override
-	public Kind<Vec3Provider> targetKind() {
+	public @NotNull Kind<Vec3Provider> referencedKind() {
 		return KayaValueProviderKinds.VEC3;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<Vec3Provider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<Vec3Provider>> referencedRegistryKey() {
 		return KayaRegistryKeys.VEC3_PROVIDER;
 	}
 

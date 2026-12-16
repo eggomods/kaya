@@ -19,12 +19,12 @@ public record ReferenceItemProvider(ResourceLocation value) implements ItemProvi
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceItemProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceItemProvider::new);
 
 	@Override
-	public Kind<ItemProvider> targetKind() {
+	public @NotNull Kind<ItemProvider> referencedKind() {
 		return KayaValueProviderKinds.ITEM;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<ItemProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<ItemProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.ITEM_PROVIDER;
 	}
 

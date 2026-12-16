@@ -1,9 +1,7 @@
 package io.github.eggohito.kaya.context.visitor;
 
-import com.google.common.collect.Sets;
+import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 
-import java.lang.ref.WeakReference;
-import java.util.Optional;
 import java.util.Set;
 
 public interface ClearableVisitor<T> extends Visitor<T>, AutoCloseable {
@@ -14,37 +12,26 @@ public interface ClearableVisitor<T> extends Visitor<T>, AutoCloseable {
 	static <T> ClearableVisitor<T> createThreadLocalized() {
 		return new ClearableVisitor<>() {
 
-			private final ThreadLocal<WeakReference<Set<T>>> visited = new ThreadLocal<>();
+			private final ThreadLocal<Set<T>> visited = ThreadLocal.withInitial(ObjectOpenHashSet::new);
 
 			@Override
 			public boolean contains(T element) {
-				return this.getVisited()
-					.map(users -> users.contains(element))
-					.orElse(false);
+				return visited.get().contains(element);
 			}
 
 			@Override
 			public boolean push(T element) {
-
-				Set<T> users = this.getVisited().orElseGet(Sets::newIdentityHashSet);
-				this.visited.set(new WeakReference<>(users));
-
-				return users.add(element);
-
+				return visited.get().add(element);
 			}
 
 			@Override
 			public void pop(T element) {
-				this.getVisited().ifPresent(users -> users.remove(element));
+                visited.get().remove(element);
 			}
 
 			@Override
 			public void close() {
-				this.visited.remove();
-			}
-
-			private Optional<Set<T>> getVisited() {
-				return Optional.ofNullable(visited.get()).flatMap(ref -> Optional.ofNullable(ref.get()));
+				visited.get().clear();
 			}
 
 		};

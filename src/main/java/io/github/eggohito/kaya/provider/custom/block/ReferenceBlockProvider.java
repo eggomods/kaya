@@ -19,12 +19,12 @@ public record ReferenceBlockProvider(ResourceLocation value) implements BlockPro
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceBlockProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceBlockProvider::new);
 
 	@Override
-	public Kind<BlockProvider> targetKind() {
+	public @NotNull Kind<BlockProvider> referencedKind() {
 		return KayaValueProviderKinds.BLOCK;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<BlockProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<BlockProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.BLOCK_PROVIDER;
 	}
 

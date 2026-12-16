@@ -6,6 +6,7 @@ import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextUser;
 import io.github.eggohito.kaya.context.parameter.ContextParameter;
+import io.github.eggohito.kaya.context.visitor.Visitor;
 import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.provider.manager.ValueProviderManager;
 import io.github.eggohito.kaya.registry.KayaRegistries;
@@ -23,6 +24,8 @@ import java.util.Optional;
 import java.util.function.Function;
 
 public interface ValueProvider<V> extends ContextUser {
+
+	Visitor<ValueProvider<?>> VISITOR = Visitor.createThreadLocalized();
 
 	Codec<ValueProvider<?>> CODEC = Kind.CODEC.dispatch(ValueProvider::getKind, kind -> kind.codec().fieldOf("value"));
 

@@ -19,12 +19,12 @@ public record ReferenceBoxProvider(ResourceLocation value) implements BoxProvide
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceBoxProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceBoxProvider::new);
 
 	@Override
-	public Kind<BoxProvider> targetKind() {
+	public @NotNull Kind<BoxProvider> referencedKind() {
 		return KayaValueProviderKinds.BOX;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<BoxProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<BoxProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.BOX_PROVIDER;
 	}
 

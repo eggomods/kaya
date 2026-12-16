@@ -11,64 +11,79 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import org.apache.commons.lang3.StringUtils;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Optional;
 import java.util.function.Function;
 
 public interface ReferenceValueProvider<V, P extends ValueProvider<V>> extends ValueProvider<V> {
 
-	ValueProvider.Kind<P> targetKind();
+	@NotNull
+	ValueProvider.Kind<P> referencedKind();
 
-	ResourceKey<? extends Registry<P>> registryKey();
+	@NotNull
+	ResourceKey<? extends Registry<P>> referencedRegistryKey();
 
 	ResourceLocation value();
 
 	@Override
 	default Optional<V> getValue(Context context) {
-		ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.targetKind());
-		return manager.getAsResult(this.value()).mapOrElse(
-			provider -> {
 
-				try {
+		try {
 
-					if (context.visitor().push(provider)) {
-						return provider.getValue(context.forChild(".{\"" + this.value() + "\"}"));
-					}
+			ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
+			P provider = manager.getAsResult(this.value()).mapOrElse(Function.identity(), error -> null);
 
-					else {
-						context.forChild(".value").reportProblem("%s provider with ID \"%s\" was queried recursively!".formatted(StringUtils.capitalize(manager.kindType()), this.value()));
-					}
+			if (provider != null) {
 
+				if (VISITOR.push(provider)) {
+					return provider.getValue(context.forChild(".{\"" + this.value() + "\"}"));
 				}
 
-				finally {
-					context.visitor().pop(provider);
+				else {
+					context.forChild(".value").reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was queried recursively!");
 				}
 
-				return Optional.empty();
+			}
 
-			},
-			error -> Optional.empty()
-		);
+			return Optional.empty();
+
+		}
+
+		finally {
+			VISITOR.pop(this);
+		}
+
 	}
 
 	@Override
 	default void validate(ContextValidator validator) {
 
-		ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.targetKind());
-		ValueProvider.super.validate(validator);
+		try {
 
-		ResourceKey<P> valueKey = ResourceKey.create(this.registryKey(), this.value());
-		ContextValidator valueValidator = validator.forChild(".value");
+			ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
+			ContextValidator valueValidator = validator.forChild(".value");
 
-		if (valueValidator.hasVisited(valueKey)) {
-			valueValidator.reportProblem("%s provider with ID \"%s\" was referenced recursively!".formatted(StringUtils.capitalize(manager.kindType()), this.value()));
+			P provider = manager.getAsResult(this.value())
+				.resultOrPartial(valueValidator::reportProblem)
+				.orElse(null);
+
+			if (provider != null) {
+
+				if (VISITOR.push(provider)) {
+					provider.validate(validator.forChild(".{\"" + this.value() + "\"}"));
+				}
+
+				else {
+					valueValidator.reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was referenced recursively!");
+				}
+
+			}
+
 		}
 
-		else {
-			manager.getAsResult(this.value())
-				.ifSuccess(provider -> provider.validate(validator.visitChild(".{\"" + valueKey.location() + "\"}", valueKey)))
-				.ifError(error -> valueValidator.reportProblem(error.message()));
+		finally {
+			VISITOR.pop(this);
 		}
 
 	}

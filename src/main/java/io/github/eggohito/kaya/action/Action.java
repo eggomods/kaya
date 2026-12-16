@@ -7,12 +7,15 @@ import io.github.eggohito.kaya.action.custom.SequenceAction;
 import io.github.eggohito.kaya.codec.MultiAlternativeCodec;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextUser;
+import io.github.eggohito.kaya.context.visitor.Visitor;
 import io.github.eggohito.kaya.registry.KayaRegistries;
 import io.github.eggohito.kaya.util.alias.FixedRegistryAlias;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 public interface Action extends ContextUser {
+
+	Visitor<Action> VISITOR = Visitor.createThreadLocalized();
 
 	MapCodec<Action> MAP_CODEC = Type.CODEC.dispatchMap(Action::getType, Type::mapCodec);
 

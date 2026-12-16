@@ -19,12 +19,12 @@ public record ReferenceNbtProvider(ResourceLocation value) implements NbtProvide
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceNbtProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceNbtProvider::new);
 
 	@Override
-	public Kind<NbtProvider> targetKind() {
+	public @NotNull Kind<NbtProvider> referencedKind() {
 		return KayaValueProviderKinds.NBT;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<NbtProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<NbtProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.NBT_PROVIDER;
 	}
 

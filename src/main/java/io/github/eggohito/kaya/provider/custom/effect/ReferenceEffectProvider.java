@@ -19,12 +19,12 @@ public record ReferenceEffectProvider(ResourceLocation value) implements EffectP
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceEffectProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceEffectProvider::new);
 
 	@Override
-	public Kind<EffectProvider> targetKind() {
+	public @NotNull Kind<EffectProvider> referencedKind() {
 		return KayaValueProviderKinds.EFFECT;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<EffectProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<EffectProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.EFFECT_PROVIDER;
 	}
 

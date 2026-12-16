@@ -7,6 +7,7 @@ import io.github.eggohito.kaya.action.Action;
 import io.github.eggohito.kaya.action.custom.NothingAction;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidator;
+import io.github.eggohito.kaya.context.visitor.ClearableVisitor;
 import io.github.eggohito.kaya.key.KeyReference;
 import io.github.eggohito.kaya.key.KeyState;
 import io.github.eggohito.kaya.power.Power;
@@ -22,6 +23,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Optional;
 
 public record TogglePower(Action action, Optional<KeyReference> key, BooleanProvider retainState, BooleanProvider activeByDefault, Properties properties) implements Power {
+
+	private static final ClearableVisitor<Instance> VISITOR = ClearableVisitor.createThreadLocalized();
 
 	public static final MapCodec<TogglePower> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 		Action.CODEC.optionalFieldOf("action", NothingAction.INSTANCE).forGetter(TogglePower::action),
@@ -127,7 +130,7 @@ public record TogglePower(Action action, Optional<KeyReference> key, BooleanProv
 
 			try {
 
-				if (context.visitor().push(this)) {
+				if (VISITOR.push(this)) {
 
 					if (!holder.level().isClientSide()) {
 
@@ -143,7 +146,7 @@ public record TogglePower(Action action, Optional<KeyReference> key, BooleanProv
 			}
 
 			finally {
-				context.visitor().pop(this);
+				VISITOR.pop(this);
 			}
 
 		}

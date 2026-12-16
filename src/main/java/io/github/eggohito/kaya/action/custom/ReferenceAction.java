@@ -1,6 +1,5 @@
 package io.github.eggohito.kaya.action.custom;
 
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.eggohito.kaya.action.Action;
@@ -9,11 +8,11 @@ import io.github.eggohito.kaya.action.manager.ActionManager;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.registry.KayaActionTypes;
-import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.function.Function;
 
 public record ReferenceAction(ResourceLocation value) implements Action {
 
@@ -35,27 +34,31 @@ public record ReferenceAction(ResourceLocation value) implements Action {
 	@Override
 	public void execute(Context context) {
 
-		if (!ActionManager.getInstance().contains(this.value())) {
+		ActionHolder<?> holder = ActionManager.getInstance()
+			.getAsResult(this.value())
+			.mapOrElse(Function.identity(), error -> null);
+
+		if (holder == null) {
 			return;
 		}
 
-		Action action = ActionManager.getInstance().get(this.value()).value();
-		var visitor = context.visitor();
+		ResourceLocation id = holder.id();
+		Action action = holder.value();
 
 		try {
 
-			if (visitor.push(action)) {
-				action.execute(context.forChild(".{\"" + this.value() + "\"}"));
+			if (Action.VISITOR.push(action)) {
+				action.execute(context.forChild(".{\"" + id + "\"}"));
 			}
 
 			else {
-				context.forChild(".value").reportProblem("Action with ID \"" + this.value() + "\" was executed recursively!");
+				context.forChild(".value").reportProblem("Action with ID \"" + id + "\" was executed recursively!");
 			}
 
 		}
 
 		finally {
-			visitor.pop(action);
+			Action.VISITOR.pop(action);
 		}
 
 	}
@@ -64,24 +67,33 @@ public record ReferenceAction(ResourceLocation value) implements Action {
 	public void validate(ContextValidator validator) {
 
 		Action.super.validate(validator);
-
-		ResourceKey<ActionHolder<?>> actionKey = ResourceKey.create(KayaRegistryKeys.ACTION, this.value());
 		ContextValidator valueValidator = validator.forChild(".value");
 
-		if (validator.hasVisited(actionKey)) {
-			valueValidator.reportProblem("Action with ID \"" + actionKey.location() + "\" was referenced recursively!");
+		ActionHolder<?> holder = ActionManager.getInstance().getAsResult(this.value())
+			.resultOrPartial(valueValidator::reportProblem)
+			.orElse(null);
+
+		if (holder == null) {
+			return;
 		}
 
-		else {
+		ResourceLocation id = holder.id();
+		Action action = holder.value();
 
-			DataResult<Action> actionResult = ActionManager.getInstance()
-				.getAsResult(this.value())
-				.map(ActionHolder::value);
+		try {
 
-			actionResult
-				.ifSuccess(action -> action.validate(validator.visitChild(".{\"" + actionKey.location() + "\"}", actionKey)))
-				.ifError(error -> valueValidator.reportProblem(error.message()));
+			if (Action.VISITOR.push(action)) {
+				action.validate(validator.forChild(".{\"" + id + "\"}"));
+			}
 
+			else {
+				valueValidator.reportProblem("Action with ID \"" + id + "\" was referenced recursively!");
+			}
+
+		}
+
+		finally {
+			Action.VISITOR.pop(action);
 		}
 
 	}

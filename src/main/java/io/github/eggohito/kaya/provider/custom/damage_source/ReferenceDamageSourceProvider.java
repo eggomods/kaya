@@ -19,12 +19,12 @@ public record ReferenceDamageSourceProvider(ResourceLocation value) implements D
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceDamageSourceProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceDamageSourceProvider::new);
 
 	@Override
-	public Kind<DamageSourceProvider> targetKind() {
+	public @NotNull Kind<DamageSourceProvider> referencedKind() {
 		return KayaValueProviderKinds.DAMAGE_SOURCE;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<DamageSourceProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<DamageSourceProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.DAMAGE_SOURCE_PROVIDER;
 	}
 

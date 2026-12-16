@@ -32,14 +32,13 @@ public record IsEntityInvisibleCondition(EntityProvider entity) implements Condi
 	public boolean test(Context context) {
 
 		try {
-			return entity().getValue(context.forChild(".entity"))
-				.filter(entity -> context.visitor().push(this))
-				.stream()
-				.anyMatch(Entity::isInvisible);
+			return VISITOR.push(this) && entity.getValue(context.forChild(".entity"))
+				.filter(Entity::isInvisible)
+				.isPresent();
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

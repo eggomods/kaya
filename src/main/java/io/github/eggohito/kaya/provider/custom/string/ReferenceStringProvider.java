@@ -18,12 +18,12 @@ public record ReferenceStringProvider(ResourceLocation value) implements StringP
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceStringProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceStringProvider::new);
 
 	@Override
-	public Kind<StringProvider> targetKind() {
+	public @NotNull Kind<StringProvider> referencedKind() {
 		return KayaValueProviderKinds.STRING;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<StringProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<StringProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.STRING_PROVIDER;
 	}
 

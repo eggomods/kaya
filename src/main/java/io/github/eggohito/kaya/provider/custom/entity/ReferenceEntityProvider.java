@@ -19,12 +19,12 @@ public record ReferenceEntityProvider(ResourceLocation value) implements EntityP
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceEntityProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceEntityProvider::new);
 
 	@Override
-	public Kind<EntityProvider> targetKind() {
+	public @NotNull Kind<EntityProvider> referencedKind() {
 		return KayaValueProviderKinds.ENTITY;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<EntityProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<EntityProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.ENTITY_PROVIDER;
 	}
 

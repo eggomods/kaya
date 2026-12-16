@@ -19,12 +19,12 @@ public record ReferenceCommandSourceProvider(ResourceLocation value) implements 
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceCommandSourceProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceCommandSourceProvider::new);
 
 	@Override
-	public Kind<CommandSourceProvider> targetKind() {
+	public @NotNull Kind<CommandSourceProvider> referencedKind() {
 		return KayaValueProviderKinds.COMMAND_SOURCE;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<CommandSourceProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<CommandSourceProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.COMMAND_SOURCE_PROVIDER;
 	}
 

@@ -19,12 +19,12 @@ public record ReferenceIntProvider(ResourceLocation value) implements IntProvide
 	public static final StreamCodec<RegistryFriendlyByteBuf, ReferenceIntProvider> STREAM_CODEC = ReferenceValueProvider.streamCodec(ReferenceIntProvider::new);
 
 	@Override
-	public Kind<IntProvider> targetKind() {
+	public @NotNull Kind<IntProvider> referencedKind() {
 		return KayaValueProviderKinds.INT;
 	}
 
 	@Override
-	public ResourceKey<? extends Registry<IntProvider>> registryKey() {
+	public @NotNull ResourceKey<? extends Registry<IntProvider>> referencedRegistryKey() {
 		return KayaRegistryKeys.INT_PROVIDER;
 	}
 
