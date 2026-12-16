@@ -14,11 +14,13 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
@@ -41,6 +43,8 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	private static final Logger LOGGER = LogUtils.getLogger();
 
 	private final JsonFileToIdConverter loader = JsonFileToIdConverter.registry(KayaRegistryKeys.CONDITION);
+
+	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
@@ -63,7 +67,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 	@Override
 	public void init() {
 
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withRegistries);
 		ServerPlayConnectionEvents.INIT.register(ID, (handler, server) -> this.send(handler.player));
 
 		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
@@ -76,9 +80,13 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	}
 
-	private ServerConditionManager withOps(@NotNull HolderLookup.Provider provider) {
-		this.ops = provider.createSerializationContext(JsonOps.INSTANCE);
+	private ServerConditionManager withRegistries(@NotNull HolderLookup.Provider registries) {
+
+		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
+
 		return this;
+
 	}
 
 	private void send(ServerPlayer recipient) {
@@ -87,8 +95,8 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pending) {
 
+		Map<ResourceLocation, Condition> builder = new Object2ObjectLinkedOpenHashMap<>();
 		LOGGER.info("Parsing conditions from data packs...");
-		ImmutableMap.Builder<ResourceLocation, Condition> builder = ImmutableMap.builder();
 
 		pending.forEach((id, jsonWithSource) -> {
 
@@ -104,7 +112,7 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 		});
 
-		this.contents = builder.build();
+		this.contents = ImmutableMap.copyOf(builder);
 		LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", contents.size());
 
 	}

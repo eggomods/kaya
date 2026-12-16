@@ -30,6 +30,7 @@ public final class KayaFloatProviderTypes {
 	public static final FloatProvider.Type<ProductFloatProvider> PRODUCT = registerInternal("product", ProductFloatProvider.CODEC, ProductFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<QuotientFloatProvider> QUOTIENT = registerInternal("quotient", QuotientFloatProvider.CODEC, QuotientFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<RandomUniformFloatProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformFloatProvider.CODEC, RandomUniformFloatProvider.STREAM_CODEC);
+	public static final FloatProvider.Type<ReferenceFloatProvider> REFERENCE = registerInternal("reference", ReferenceFloatProvider.CODEC, ReferenceFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<RoundFloatProvider> ROUND = registerInternal("round", RoundFloatProvider.CODEC, RoundFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<SineArcFloatProvider> SINE_ARC = registerInternal("sine/arc", SineArcFloatProvider.CODEC, SineArcFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<SineFloatProvider> SINE = registerInternal("sine", SineFloatProvider.CODEC, SineFloatProvider.STREAM_CODEC);

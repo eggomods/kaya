@@ -21,6 +21,9 @@
 		"client": [
 			"io.github.eggohito.kaya.KayaClient"
 		],
+		"server": [
+			"io.github.eggohito.kaya.KayaServer"
+		],
 		"modmenu": [
 			"io.github.eggohito.kaya.client.integration.ModMenuIntegration"
 		]

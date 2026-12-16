@@ -1,37 +1,29 @@
 package io.github.eggohito.kaya;
 
-import io.github.eggohito.kaya.action.manager.ServerActionManager;
 import io.github.eggohito.kaya.command.ActionCommand;
 import io.github.eggohito.kaya.command.ConditionCommand;
 import io.github.eggohito.kaya.command.PowerCommand;
 import io.github.eggohito.kaya.command.ResourceCommand;
-import io.github.eggohito.kaya.condition.manager.ServerConditionManager;
 import io.github.eggohito.kaya.config.KayaCommonConfig;
 import io.github.eggohito.kaya.duck.internal.CommandStorageExtension;
 import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.integration.CommonConfigIntegrations;
 import io.github.eggohito.kaya.integration.PowerIntegrations;
-import io.github.eggohito.kaya.key.manager.ServerKeyStateManager;
-import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.network.KayaServerboundPacketListener;
 import io.github.eggohito.kaya.network.packet.KayaPackets;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundClearCachedLogsPacket;
-import io.github.eggohito.kaya.power.manager.ServerPowerManager;
 import io.github.eggohito.kaya.registry.*;
 import io.github.eggohito.kaya.registry.area.KayaAreaTypes;
 import io.github.eggohito.kaya.registry.attachment.KayaEntityAttachments;
 import io.github.eggohito.kaya.registry.context.KayaContextParameterTypes;
 import io.github.eggohito.kaya.registry.context.KayaContextParameters;
-import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
 import io.github.eggohito.kaya.registry.provider.KayaValueProviderKinds;
 import io.github.eggohito.kaya.registry.provider.KayaValueProviderTypes;
 import io.github.eggohito.kaya.registry.recipe.KayaRecipeBookCategories;
 import io.github.eggohito.kaya.registry.recipe.KayaRecipeSerializers;
-import io.github.eggohito.kaya.tag.manager.ServerNestedTagManager;
 import io.github.eggohito.kaya.util.alias.ResourceLocationAlias;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -121,10 +113,6 @@ public final class Kaya implements ModInitializer {
 		PowerIntegrations.init();
 		KayaContextParameters.registerAll();
 
-		if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER) {
-			registerManagers();
-		}
-
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 			((CommandStorageExtension) server.getCommandStorage()).kaya$sync(server, false)
 		);
@@ -159,15 +147,6 @@ public final class Kaya implements ModInitializer {
 			LOGGER.atLevel(level).log(message);
 		}
 
-	}
-
-	private static void registerManagers() {
-		Managers.INSTANCE
-			.register(KayaManagerKeys.ACTION, new ServerActionManager())
-			.register(KayaManagerKeys.CONDITION, new ServerConditionManager())
-			.register(KayaManagerKeys.POWER, new ServerPowerManager())
-			.register(KayaManagerKeys.KEY_STATE, new ServerKeyStateManager())
-			.register(KayaManagerKeys.NESTED_TAG, new ServerNestedTagManager());
 	}
 
 }

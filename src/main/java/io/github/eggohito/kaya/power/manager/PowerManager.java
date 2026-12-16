@@ -7,7 +7,7 @@ import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
-import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
+import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import io.github.eggohito.kaya.resource.DependencyList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -55,7 +55,7 @@ public interface PowerManager extends ContentAndTagManager<PowerIdentifier, Powe
 	}
 
 	static PowerManager getInstance() {
-		return Managers.INSTANCE.getOrThrow(KayaManagerKeys.POWER);
+		return Managers.INSTANCE.getOrThrow(KayaRegistryKeys.POWER);
 	}
 
 }

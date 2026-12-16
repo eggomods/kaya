@@ -50,7 +50,7 @@ public class ContextValidator {
 	}
 
 	public ContextValidator forChild(String path) {
-		return new ContextValidator(this.parameters(), this.reporter().forChild(path), this.resolver, new ObjectOpenHashSet<>());
+		return new ContextValidator(this.parameters(), this.reporter().forChild(path), this.resolver, this.visited);
 	}
 
 	public ContextValidator visitChild(String path, ResourceKey<?> key) {

@@ -6,7 +6,7 @@ import io.github.eggohito.kaya.action.Action;
 import io.github.eggohito.kaya.action.ActionHolder;
 import io.github.eggohito.kaya.manager.ContentAndTagManager;
 import io.github.eggohito.kaya.manager.Managers;
-import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
+import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import io.github.eggohito.kaya.resource.DependencyList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -54,7 +54,7 @@ public interface ActionManager extends ContentAndTagManager<ResourceLocation, Ac
 	}
 
 	static ActionManager getInstance() {
-		return Managers.INSTANCE.getOrThrow(KayaManagerKeys.ACTION);
+		return Managers.INSTANCE.getOrThrow(KayaRegistryKeys.ACTION);
 	}
 
 }

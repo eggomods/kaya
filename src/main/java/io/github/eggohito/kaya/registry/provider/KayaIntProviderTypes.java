@@ -27,6 +27,7 @@ public final class KayaIntProviderTypes {
 	public static final IntProvider.Type<QuotientIntProvider> QUOTIENT = registerInternal("quotient", QuotientIntProvider.CODEC, QuotientIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomBinomialIntProvider> RANDOM_BINOMIAL = registerInternal("random/binomial", RandomBinomialIntProvider.CODEC, RandomBinomialIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomUniformIntProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformIntProvider.CODEC, RandomUniformIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<ReferenceIntProvider> REFERENCE = registerInternal("reference", ReferenceIntProvider.CODEC, ReferenceIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<SumIntProvider> SUM = registerInternal("sum", SumIntProvider.CODEC, SumIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<WeightedIntProvider> WEIGHTED = registerInternal("weighted", WeightedIntProvider.CODEC, WeightedIntProvider.STREAM_CODEC);
 

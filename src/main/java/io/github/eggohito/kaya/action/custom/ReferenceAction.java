@@ -65,7 +65,7 @@ public record ReferenceAction(ResourceLocation value) implements Action {
 
 		Action.super.validate(validator);
 
-		ResourceKey<Action> actionKey = ResourceKey.create(KayaRegistryKeys.ACTION, this.value());
+		ResourceKey<ActionHolder<?>> actionKey = ResourceKey.create(KayaRegistryKeys.ACTION, this.value());
 		ContextValidator valueValidator = validator.forChild(".value");
 
 		if (validator.hasVisited(actionKey)) {

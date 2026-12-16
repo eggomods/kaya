@@ -17,11 +17,13 @@ import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
 import io.github.eggohito.kaya.util.MiscUtil;
 import io.github.eggohito.kaya.util.ResourceLocationUtil;
+import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.ReloadableServerResources;
@@ -51,6 +53,8 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	private final TagLoader<ActionHolder<?>> tagLoader = new TagLoader<>((id, required) -> this.getAsResult(id).result(), Registries.tagsDirPath(KayaRegistryKeys.ACTION));
 
 	private volatile Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags = Map.of();
+
+	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
@@ -80,7 +84,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	@Override
 	public void init() {
 
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withRegistries);
 		DEPENDENCIES.add(ConditionManager.ID);
 
 		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(ConditionManager.ID, ID);
@@ -100,9 +104,13 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 	}
 
-	private ServerActionManager withOps(@NotNull HolderLookup.Provider provider) {
-		this.ops = provider.createSerializationContext(JsonOps.INSTANCE);
+	private ServerActionManager withRegistries(@NotNull HolderLookup.Provider registries) {
+
+		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
+
 		return this;
+
 	}
 
 	private void send(ServerPlayer recipient) {
@@ -111,10 +119,8 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pendingActions, Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags) {
 
+		Map<ResourceLocation, ActionHolder<?>> builder = new Object2ObjectLinkedOpenHashMap<>();
 		LOGGER.info("Parsing actions from data packs...");
-
-		ImmutableMap.Builder<ResourceLocation, ActionHolder<?>> builder = ImmutableMap.builder();
-		this.contents = ImmutableMap.of();
 
 		pendingActions.forEach((id, jsonWithSource) -> {
 
@@ -130,7 +136,7 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 		});
 
-		this.contents = builder.build();
+		this.contents = ImmutableMap.copyOf(builder);
 		this.pendingTags = pendingTags;
 
 		LOGGER.info("Finished parsing actions from data packs. Action manager contains {} action(s)", contents.size());

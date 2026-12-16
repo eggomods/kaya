@@ -4,7 +4,7 @@ import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.manager.ContentManager;
 import io.github.eggohito.kaya.manager.Managers;
-import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
+import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import io.github.eggohito.kaya.resource.DependencyList;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.ApiStatus;
@@ -17,7 +17,7 @@ public interface ConditionManager extends ContentManager<ResourceLocation, Condi
 	DependencyList DEPENDENCIES = new DependencyList(ID);
 
 	static ConditionManager getInstance() {
-		return Managers.INSTANCE.getOrThrow(KayaManagerKeys.CONDITION);
+		return Managers.INSTANCE.getOrThrow(KayaRegistryKeys.CONDITION);
 	}
 
 }

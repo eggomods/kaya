@@ -14,8 +14,10 @@ import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
 import io.github.eggohito.kaya.manager.Managers;
 import io.github.eggohito.kaya.network.KayaClientboundPacketListener;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundClearCachedLogsPacket;
+import io.github.eggohito.kaya.provider.manager.ClientValueProviderManager;
 import io.github.eggohito.kaya.registry.KayaColorResolvers;
-import io.github.eggohito.kaya.registry.manager.KayaManagerKeys;
+import io.github.eggohito.kaya.registry.KayaRegistries;
+import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -53,12 +55,18 @@ public final class KayaClient implements ClientModInitializer {
 	}
 
 	private static void registerManagers() {
+
 		Managers.INSTANCE
-			.register(KayaManagerKeys.ACTION, new ClientActionManager())
-			.register(KayaManagerKeys.CONDITION, new ClientConditionManager())
-			.register(KayaManagerKeys.POWER, new ClientPowerManager())
-			.register(KayaManagerKeys.KEY_STATE, new ClientKeyStateManager())
-			.register(KayaManagerKeys.NESTED_TAG, new ClientNestedTagManager());
+			.register(KayaRegistryKeys.ACTION, new ClientActionManager())
+			.register(KayaRegistryKeys.CONDITION, new ClientConditionManager())
+			.register(KayaRegistryKeys.POWER, new ClientPowerManager())
+			.register(KayaRegistryKeys.KEY_STATE, new ClientKeyStateManager())
+			.register(KayaRegistryKeys.NESTED_TAG, new ClientNestedTagManager());
+
+		for (var kind : KayaRegistries.VALUE_PROVIDER_KIND) {
+			kind.registerManager(ClientValueProviderManager::new);
+		}
+
 	}
 
 }
