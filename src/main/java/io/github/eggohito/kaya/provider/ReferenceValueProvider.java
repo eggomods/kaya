@@ -29,21 +29,21 @@ public interface ReferenceValueProvider<V, P extends ValueProvider<V>> extends V
 	@Override
 	default Optional<V> getValue(Context context) {
 
+		ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
+		P provider = manager.getAsResult(this.value()).mapOrElse(Function.identity(), error -> null);
+
+		if (provider == null) {
+			return Optional.empty();
+		}
+
 		try {
 
-			ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
-			P provider = manager.getAsResult(this.value()).mapOrElse(Function.identity(), error -> null);
+			if (VISITOR.push(provider)) {
+				return provider.getValue(context.forChild(".{\"" + this.value() + "\"}"));
+			}
 
-			if (provider != null) {
-
-				if (VISITOR.push(provider)) {
-					return provider.getValue(context.forChild(".{\"" + this.value() + "\"}"));
-				}
-
-				else {
-					context.forChild(".value").reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was queried recursively!");
-				}
-
+			else {
+				context.forChild(".value").reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was queried recursively!");
 			}
 
 			return Optional.empty();
@@ -51,7 +51,7 @@ public interface ReferenceValueProvider<V, P extends ValueProvider<V>> extends V
 		}
 
 		finally {
-			VISITOR.pop(this);
+			VISITOR.pop(provider);
 		}
 
 	}
@@ -59,31 +59,31 @@ public interface ReferenceValueProvider<V, P extends ValueProvider<V>> extends V
 	@Override
 	default void validate(ContextValidator validator) {
 
+		ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
+		ContextValidator valueValidator = validator.forChild(".value");
+
+		P provider = manager.getAsResult(this.value())
+			.resultOrPartial(valueValidator::reportProblem)
+			.orElse(null);
+
+		if (provider == null) {
+			return;
+		}
+
 		try {
 
-			ValueProviderManager<P> manager = ValueProviderManager.getInstance(this.referencedKind());
-			ContextValidator valueValidator = validator.forChild(".value");
+			if (VISITOR.push(provider)) {
+				provider.validate(validator.forChild(".{\"" + this.value() + "\"}"));
+			}
 
-			P provider = manager.getAsResult(this.value())
-				.resultOrPartial(valueValidator::reportProblem)
-				.orElse(null);
-
-			if (provider != null) {
-
-				if (VISITOR.push(provider)) {
-					provider.validate(validator.forChild(".{\"" + this.value() + "\"}"));
-				}
-
-				else {
-					valueValidator.reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was referenced recursively!");
-				}
-
+			else {
+				valueValidator.reportProblem(StringUtils.capitalize(manager.kindType()) + " provider with ID \"" + this.value() + "\" was referenced recursively!");
 			}
 
 		}
 
 		finally {
-			VISITOR.pop(this);
+			VISITOR.pop(provider);
 		}
 
 	}
