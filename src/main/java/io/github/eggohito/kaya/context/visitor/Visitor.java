@@ -1,7 +1,7 @@
 package io.github.eggohito.kaya.context.visitor;
 
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
-
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Set;
 
 public interface Visitor<T> {
@@ -15,7 +15,7 @@ public interface Visitor<T> {
 	static <T> Visitor<T> createThreadLocalized() {
 		return new Visitor<>() {
 
-			private final ThreadLocal<Set<T>> visited = ThreadLocal.withInitial(ObjectOpenHashSet::new);
+			private final ThreadLocal<Set<T>> visited = ThreadLocal.withInitial(() -> Collections.newSetFromMap(new IdentityHashMap<>()));
 
 			@Override
 			public boolean contains(T element) {
