@@ -34,7 +34,6 @@
 		"impl.event.data_provider_registration.DataCommandsMixin",
 		"impl.event.registries_bootstrapped_callback.BuiltInRegistriesMixin",
 		"impl.event.registry_freeze_callback.MappedRegistryMixin",
-		"impl.event.reloadable_server_resources.ReloadableServerResourcesMixin",
 		"impl.event.server_resource_loading.PlayerListMixin",
 		"impl.event.server_resource_loading.ReloadableServerResourcesMixin",
 		"impl.event.tags_built.TagLoaderMixin",
