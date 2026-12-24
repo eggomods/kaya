@@ -13,6 +13,7 @@
 		"access.CraftingMenuAccessor",
 		"access.DefaultAttributesAccessor",
 		"access.EntityAccessor",
+		"access.FireBlockAccessor",
 		"access.LevelAccessor",
 		"access.LivingEntityAccessor",
 		"access.MobEffectInstanceAccessor",

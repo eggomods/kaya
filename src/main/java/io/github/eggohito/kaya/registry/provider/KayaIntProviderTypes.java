@@ -33,7 +33,8 @@ public final class KayaIntProviderTypes {
 	public static final IntProvider.Type<WeightedIntProvider> WEIGHTED = registerInternal("weighted", WeightedIntProvider.CODEC, WeightedIntProvider.STREAM_CODEC);
 
 	public static final IntProvider.Type<AdjacentBlocksIntProvider> ADJACENT_BLOCKS = registerInternal("adjacent_blocks", AdjacentBlocksIntProvider.CODEC, AdjacentBlocksIntProvider.STREAM_CODEC);
-	public static final IntProvider.Type<BlocksCollidingBoxIntProvider> BLOCKS_COLLIDING_BOX = registerInternal("blocks_colliding_box", BlocksCollidingBoxIntProvider.CODEC, BlocksCollidingBoxIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<BlockBurnOddsIntProvider> BLOCK_BURN_ODDS = registerInternal("block/burn_odds", BlockBurnOddsIntProvider.CODEC, BlockBurnOddsIntProvider.STREAM_CODEC);public static final IntProvider.Type<BlocksCollidingBoxIntProvider> BLOCKS_COLLIDING_BOX = registerInternal("blocks_colliding_box", BlocksCollidingBoxIntProvider.CODEC, BlocksCollidingBoxIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<BlockIgniteOddsIntProvider> BLOCK_IGNITE_ODDS = registerInternal("block/ignite_odds", BlockIgniteOddsIntProvider.CODEC, BlockIgniteOddsIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<BlocksIntersectingBoxIntProvider> BLOCKS_INTERSECTING_BOX = registerInternal("blocks_intersecting_box", BlocksIntersectingBoxIntProvider.CODEC, BlocksIntersectingBoxIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<CommandResultIntProvider> COMMAND_RESULT = registerInternal("command_result", CommandResultIntProvider.CODEC, CommandResultIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<CountInAreaIntProvider> COUNT_IN_AREA = registerInternal("count_in_area", CountInAreaIntProvider.CODEC, CountInAreaIntProvider.STREAM_CODEC);
