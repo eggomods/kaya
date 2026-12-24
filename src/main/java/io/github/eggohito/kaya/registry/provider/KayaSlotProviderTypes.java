@@ -14,6 +14,7 @@ public final class KayaSlotProviderTypes {
 	public static final SlotProvider.Type<CompositeConditionalSlotProvider> COMPOSITE_CONDITIONAL = registerInternal("conditional/composite", CompositeConditionalSlotProvider.CODEC, CompositeConditionalSlotProvider.STREAM_CODEC);
 	public static final SlotProvider.Type<ConditionalSlotProvider> CONDITIONAL = registerInternal("conditional", ConditionalSlotProvider.CODEC, ConditionalSlotProvider.STREAM_CODEC);
 	public static final SlotProvider.Type<ContextSlotProvider> CONTEXT = registerInternal("context", ContextSlotProvider.CODEC, ContextSlotProvider.STREAM_CODEC);
+	public static final SlotProvider.Type<ProvideContextSlotProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextSlotProvider.CODEC, ProvideContextSlotProvider.STREAM_CODEC);
 	public static final SlotProvider.Type<ReferenceSlotProvider> REFERENCE = registerInternal("reference", ReferenceSlotProvider.CODEC, ReferenceSlotProvider.STREAM_CODEC);
 	public static final SlotProvider.Type<WeightedSlotProvider> WEIGHTED = registerInternal("weighted", WeightedSlotProvider.CODEC, WeightedSlotProvider.STREAM_CODEC);
 

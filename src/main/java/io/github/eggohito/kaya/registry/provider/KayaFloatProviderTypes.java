@@ -29,6 +29,7 @@ public final class KayaFloatProviderTypes {
 	public static final FloatProvider.Type<NegateFloatProvider> NEGATE = registerInternal("negate", NegateFloatProvider.CODEC, NegateFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<PowerFloatProvider> POWER = registerInternal("power", PowerFloatProvider.CODEC, PowerFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<ProductFloatProvider> PRODUCT = registerInternal("product", ProductFloatProvider.CODEC, ProductFloatProvider.STREAM_CODEC);
+	public static final FloatProvider.Type<ProvideContextFloatProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextFloatProvider.CODEC, ProvideContextFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<QuotientFloatProvider> QUOTIENT = registerInternal("quotient", QuotientFloatProvider.CODEC, QuotientFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<RandomUniformFloatProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformFloatProvider.CODEC, RandomUniformFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<ReferenceFloatProvider> REFERENCE = registerInternal("reference", ReferenceFloatProvider.CODEC, ReferenceFloatProvider.STREAM_CODEC);

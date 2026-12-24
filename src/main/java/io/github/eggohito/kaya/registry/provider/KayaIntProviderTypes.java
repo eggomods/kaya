@@ -25,6 +25,7 @@ public final class KayaIntProviderTypes {
 	public static final IntProvider.Type<ModulusIntProvider> MODULUS = registerInternal("modulus", ModulusIntProvider.CODEC, ModulusIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<NegateIntProvider> NEGATE = registerInternal("negate", NegateIntProvider.CODEC, NegateIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<ProductIntProvider> PRODUCT = registerInternal("product", ProductIntProvider.CODEC, ProductIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<ProvideContextIntProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextIntProvider.CODEC, ProvideContextIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<QuotientIntProvider> QUOTIENT = registerInternal("quotient", QuotientIntProvider.CODEC, QuotientIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomBinomialIntProvider> RANDOM_BINOMIAL = registerInternal("random/binomial", RandomBinomialIntProvider.CODEC, RandomBinomialIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomUniformIntProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformIntProvider.CODEC, RandomUniformIntProvider.STREAM_CODEC);

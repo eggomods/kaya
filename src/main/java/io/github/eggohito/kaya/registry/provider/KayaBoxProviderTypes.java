@@ -17,6 +17,7 @@ public final class KayaBoxProviderTypes {
 	public static final BoxProvider.Type<ContextBoxProvider> CONTEXT = registerInternal("context", ContextBoxProvider.CODEC, ContextBoxProvider.STREAM_CODEC);
 	public static final BoxProvider.Type<DynamicBoxProvider> DYNAMIC = registerInternal("dynamic", DynamicBoxProvider.CODEC, DynamicBoxProvider.STREAM_CODEC);
 	public static final BoxProvider.Type<InflateBoxProvider> INFLATE = registerInternal("inflate", InflateBoxProvider.CODEC, InflateBoxProvider.STREAM_CODEC);
+	public static final BoxProvider.Type<ProvideContextBoxProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextBoxProvider.CODEC, ProvideContextBoxProvider.STREAM_CODEC);
 	public static final BoxProvider.Type<ReferenceBoxProvider> REFERENCE = registerInternal("box", ReferenceBoxProvider.CODEC, ReferenceBoxProvider.STREAM_CODEC);
 	public static final BoxProvider.Type<ResizeBoxProvider> RESIZE = registerInternal("resize", ResizeBoxProvider.CODEC, ResizeBoxProvider.STREAM_CODEC);
 	public static final BoxProvider.Type<TranslateBoxProvider> TRANSLATE = registerInternal("translate", TranslateBoxProvider.CODEC, TranslateBoxProvider.STREAM_CODEC);

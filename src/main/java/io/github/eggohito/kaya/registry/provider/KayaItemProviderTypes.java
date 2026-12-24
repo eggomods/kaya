@@ -15,6 +15,7 @@ public final class KayaItemProviderTypes {
 	public static final ItemProvider.Type<ConditionalItemProvider> CONDITIONAL = registerInternal("conditional", ConditionalItemProvider.CODEC, ConditionalItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<ConstantItemProvider> CONSTANT = registerInternal("constant", ConstantItemProvider.CODEC, ConstantItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<ContextItemProvider> CONTEXT = registerInternal("context", ContextItemProvider.CODEC, ContextItemProvider.STREAM_CODEC);
+	public static final ItemProvider.Type<ProvideContextItemProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextItemProvider.CODEC, ProvideContextItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<ReferenceItemProvider> REFERENCE = registerInternal("reference", ReferenceItemProvider.CODEC, ReferenceItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<WeightedItemProvider> WEIGHTED = registerInternal("weighted", WeightedItemProvider.CODEC, WeightedItemProvider.STREAM_CODEC);
 

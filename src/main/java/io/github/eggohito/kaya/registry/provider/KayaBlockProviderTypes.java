@@ -14,6 +14,7 @@ public final class KayaBlockProviderTypes {
 	public static final BlockProvider.Type<CompositeConditionalBlockProvider> COMPOSITE_CONDITIONAL = registerInternal("conditional/composite", CompositeConditionalBlockProvider.CODEC, CompositeConditionalBlockProvider.STREAM_CODEC);
 	public static final BlockProvider.Type<ConditionalBlockProvider> CONDITIONAL = registerInternal("conditional", ConditionalBlockProvider.CODEC, ConditionalBlockProvider.STREAM_CODEC);
 	public static final BlockProvider.Type<ContextBlockProvider> CONTEXT = registerInternal("context", ContextBlockProvider.CODEC, ContextBlockProvider.STREAM_CODEC);
+	public static final BlockProvider.Type<ProvideContextBlockProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextBlockProvider.CODEC, ProvideContextBlockProvider.STREAM_CODEC);
 	public static final BlockProvider.Type<ReferenceBlockProvider> REFERENCE = registerInternal("reference", ReferenceBlockProvider.CODEC, ReferenceBlockProvider.STREAM_CODEC);
 	public static final BlockProvider.Type<WeightedBlockProvider> WEIGHTED = registerInternal("weighted", WeightedBlockProvider.CODEC, WeightedBlockProvider.STREAM_CODEC);
 
