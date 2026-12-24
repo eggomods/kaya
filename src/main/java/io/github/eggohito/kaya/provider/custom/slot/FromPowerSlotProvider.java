@@ -44,7 +44,7 @@ public record FromPowerSlotProvider(PowerIdentifier power, EntityProvider entity
 		return entity().getValue(context.forChild(".entity"))
 			.flatMap(Powers::getOptional)
 			.flatMap(powers -> powers.getOptionalInstance(power()))
-			.flatMap(OptionalUtil.flatCast(Container.class))
+			.flatMap(OptionalUtil.safeCast(Container.class))
 			.flatMap(container -> slot().getValue(context.forChild(".slot"))
 				.flatMap(slot -> MiscUtil.createContainerSlotSafely(container, slot)));
 	}
