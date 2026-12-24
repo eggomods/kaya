@@ -75,12 +75,19 @@ public record ReplaceStringProvider(StringProvider input, Map<Pattern, StringPro
 				continue;
 			}
 
-			Optional<String> result = entry.getValue()
-				.getValue(replacementContext.forChild(".\"" + regex.pattern() + "\""))
-				.map(matcher::replaceAll);
+			Context regexContext = replacementContext.forChild(".\"" + regex.pattern() + "\"");
+			Optional<String> replacement = entry.getValue().getValue(regexContext);
 
-			if (result.isPresent()) {
-				replaced = result.orElseThrow();
+			try {
+
+				if (replacement.isPresent()) {
+					replaced = matcher.replaceAll(replacement.orElseThrow());
+				}
+
+			}
+
+			catch (Throwable t) {
+				regexContext.reportProblem(t.getMessage());
 			}
 
 		}
