@@ -11,6 +11,7 @@
 		"access.CommandStorageAccessor",
 		"access.CommandStorageAccessor$ContainerAccessor",
 		"access.CraftingMenuAccessor",
+		"access.DamageSourceAccessor",
 		"access.DefaultAttributesAccessor",
 		"access.EntityAccessor",
 		"access.FireBlockAccessor",

@@ -13,6 +13,7 @@ public final class KayaDamageSourceProviderTypes {
 
 	public static final DamageSourceProvider.Type<CompositeConditionalDamageSourceProvider> COMPOSITE_CONDITIONAL = registerInternal("conditional/composite", CompositeConditionalDamageSourceProvider.CODEC, CompositeConditionalDamageSourceProvider.STREAM_CODEC);
 	public static final DamageSourceProvider.Type<ConditionalDamageSourceProvider> CONDITIONAL = registerInternal("conditional", ConditionalDamageSourceProvider.CODEC, ConditionalDamageSourceProvider.STREAM_CODEC);
+	public static final DamageSourceProvider.Type<ConstantDamageSourceProvider> CONSTANT = registerInternal("constant", ConstantDamageSourceProvider.CODEC, ConstantDamageSourceProvider.STREAM_CODEC);
 	public static final DamageSourceProvider.Type<ContextDamageSourceProvider> CONTEXT = registerInternal("context", ContextDamageSourceProvider.CODEC, ContextDamageSourceProvider.STREAM_CODEC);
 	public static final DamageSourceProvider.Type<ProvideContextDamageSourceProvider> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextDamageSourceProvider.CODEC, ProvideContextDamageSourceProvider.STREAM_CODEC);
 	public static final DamageSourceProvider.Type<ReferenceDamageSourceProvider> REFERENCE = registerInternal("reference", ReferenceDamageSourceProvider.CODEC, ReferenceDamageSourceProvider.STREAM_CODEC);

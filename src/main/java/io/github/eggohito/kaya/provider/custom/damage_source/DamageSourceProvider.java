@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 
 public interface DamageSourceProvider extends ValueProvider<DamageSource> {
 
-	Codec<DamageSourceProvider> CODEC = Codec.lazyInitialized(() -> new MultiAlternativeCodec<>(Type.CODEC.dispatch(DamageSourceProvider::getType, Type::mapCodec), ContextDamageSourceProvider.INLINE_CODEC));
+	Codec<DamageSourceProvider> CODEC = Codec.lazyInitialized(() -> new MultiAlternativeCodec<>(Type.CODEC.dispatch(DamageSourceProvider::getType, Type::mapCodec), ContextDamageSourceProvider.INLINE_CODEC, ConstantDamageSourceProvider.INLINE_CODEC));
 
 	StreamCodec<RegistryFriendlyByteBuf, DamageSourceProvider> STREAM_CODEC = Type.STREAM_CODEC.dispatch(DamageSourceProvider::getType, Type::streamCodec);
 
