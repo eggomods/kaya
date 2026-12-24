@@ -83,6 +83,7 @@
 		"impl.power.custom.modify_effect_immunity.LivingEntityMixin",
 		"impl.power.custom.modify_entity_type_tag.EntityMixin",
 		"impl.power.custom.modify_entity_type_tag.EntityTypeMixin",
+		"impl.power.custom.modify_exhaustion.FoodDataMixin",
 		"impl.power.custom.modify_exhaustion.PlayerMixin",
 		"impl.power.custom.modify_falling.EntityMixin",
 		"impl.power.custom.modify_falling.LivingEntityMixin",
