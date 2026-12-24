@@ -63,27 +63,31 @@ public record ReplaceStringProvider(StringProvider input, Map<Pattern, StringPro
 
 	private Optional<String> findAndReplaceMatches(Context context, String input) {
 
-		for (var replacementEntry : replacements().entrySet()) {
+		String replaced = input;
+		Context replacementContext = context.forChild(".replacements");
 
-			Pattern regex = replacementEntry.getKey();
-			Matcher matcher = regex.matcher(input);
+		for (var entry : replacements().entrySet()) {
 
-			if (!matcher.matches()) {
+			Pattern regex = entry.getKey();
+			Matcher matcher = regex.matcher(replaced);
+
+			if (!matcher.find()) {
 				continue;
 			}
 
-			Context replacementContext = context.forChild(".replacements");
-			Optional<String> replaced = replacementEntry.getValue()
+			Optional<String> result = entry.getValue()
 				.getValue(replacementContext.forChild(".\"" + regex.pattern() + "\""))
 				.map(matcher::replaceAll);
 
-			if (replaced.isPresent()) {
-				return replaced;
+			if (result.isPresent()) {
+				replaced = result.orElseThrow();
 			}
 
 		}
 
-		return fallback().flatMap(fallback -> fallback.getValue(context.forChild(".fallback")));
+		return replaced.equals(input)
+			? fallback().flatMap(fallback -> fallback.getValue(context.forChild(".fallback")))
+			: Optional.of(replaced);
 
 	}
 
