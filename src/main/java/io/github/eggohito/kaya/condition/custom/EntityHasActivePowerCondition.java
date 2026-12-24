@@ -34,7 +34,7 @@ public record EntityHasActivePowerCondition(PowerIdentifier power, EntityProvide
 	public boolean test(Context context) {
 
 		try {
-			return context.visitor().push(this) && entity().getValue(context.forChild(".entity"))
+			return VISITOR.push(this) && entity().getValue(context.forChild(".entity"))
 				.flatMap(Powers::getOptional)
 				.flatMap(powers -> powers.getOptionalInstance(power()))
 				.filter(instance -> instance.isActive(context.forChild(".power")))
@@ -42,7 +42,7 @@ public record EntityHasActivePowerCondition(PowerIdentifier power, EntityProvide
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

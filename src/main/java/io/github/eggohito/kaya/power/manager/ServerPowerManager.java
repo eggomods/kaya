@@ -30,9 +30,9 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -60,6 +60,7 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 	private final TagLoader<PowerHolder<?>> tagLoader = new TagLoader<>((id, required) -> this.getAsResult(PowerIdentifier.of(id)).result(), Registries.tagsDirPath(KayaRegistryKeys.POWER));
 
 	private volatile Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags = Map.of();
+	private volatile HolderLookup.Provider registries = RegistryAccess.EMPTY;
 	private volatile DynamicOps<JsonElement> ops = JsonOps.INSTANCE;
 
 	@Override
@@ -76,9 +77,9 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
 
 		CompletableFuture<Map<ResourceLocation, JsonWithSource>> pendingPowers = CompletableFuture
-			.supplyAsync(() -> MiscUtil.collectJson(manager, contentLoader, ops, LOGGER::error), backgroundExecutor);
+			.supplyAsync(() -> MiscUtil.collectJson(manager, this.contentLoader, this.ops, LOGGER::error), backgroundExecutor);
 		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> pendingTags = CompletableFuture
-			.supplyAsync(() -> tagLoader.load(manager), backgroundExecutor);
+			.supplyAsync(() -> this.tagLoader.load(manager), backgroundExecutor);
 
 		return pendingPowers.thenCombine(pendingTags, Pair::of)
 			.thenCompose(barrier::wait)
@@ -89,7 +90,7 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 	@Override
 	public void init() {
 
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withRegistries);
 		DEPENDENCIES.add(ActionManager.ID);
 
 		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(ActionManager.ID, ID);
@@ -116,7 +117,7 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 		PowerPreparation.EVENT.register(MultiplePower.ID, MultiplePower::preProcessSubPowers);
 
 		ServerResourceLoadingEvents.FINISH.addPhaseOrdering(ActionManager.ID, ID);
-		ServerResourceLoadingEvents.FINISH.register(ID, this::finalize);
+		ServerResourceLoadingEvents.FINISH.register(ID, resources -> this.finalizeStuff());
 
 	}
 
@@ -130,9 +131,13 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 
 	}
 
-	private ServerPowerManager withOps(@NotNull HolderLookup.Provider provider) {
-		this.ops = provider.createSerializationContext(JsonOps.INSTANCE);
+	private ServerPowerManager withRegistries(@NotNull HolderLookup.Provider registries) {
+
+		this.registries = registries;
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
+
 		return this;
+
 	}
 
 	private void send(ServerPlayer recipient) {
@@ -142,20 +147,23 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pendingPowers, Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags) {
 
 		PowerReloadEvents.BEFORE.invoker().beforeReload(manager, profiler);
-		LOGGER.info("Parsing powers from data packs...");
+
+		if (!pendingPowers.isEmpty()) {
+			LOGGER.info("Parsing powers from data packs...");
+		}
 
 		ImmutableMap.Builder<PowerIdentifier, PowerHolder<?>> builder = ImmutableMap.builder();
 		this.contents = ImmutableMap.of();
 
 		pendingPowers.forEach((id, jsonWithSource) -> {
 
-			PowerPreparation.EVENT.invoker().prepare(id, jsonWithSource, contentLoader.directory(), ops);
+			PowerPreparation.EVENT.invoker().prepare(id, jsonWithSource, contentLoader.directory(), this.ops);
 
 			PowerIdentifier powerId = PowerIdentifier.of(id);
 			ResourceLocationUtil.setCurrent(id);
 
 			MiscUtil.handleResult(
-				PowerHolder.CODEC.parse(ops, jsonWithSource.json()),
+				PowerHolder.CODEC.parse(this.ops, jsonWithSource.json()),
 				holder -> this.register(holder, builder::put),
 				holder -> holder.value().canBePartiallyParsed(),
 				warning -> LOGGER.warn("Found warning(s) while parsing {} from data pack [{}]: {}", powerId.asDisplayString(false), jsonWithSource.source(), warning),
@@ -170,23 +178,27 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 		this.pendingTags = pendingTags;
 
 		PowerReloadEvents.AFTER.invoker().afterReload(manager, profiler);
-		LOGGER.info("Finished parsing powers from data packs. Parsed {} power(s)", contents.size());
+
+		if (!this.contents.isEmpty()) {
+			LOGGER.info("Finished parsing powers from data packs. Parsed {} power(s)", contents.size());
+		}
 
 	}
 
-	private void finalize(ReloadableServerResources resources) {
+	private void finalizeStuff() {
 
 		ImmutableMap.Builder<PowerIdentifier, PowerHolder<?>> validatedContents = ImmutableMap.builder();
-		int prevSize = contents.size();
+		int prevSize = this.contents.size();
 
-		HolderLookup.Provider registries = MiscUtil.getRegistries(resources);
-		LOGGER.info("Validating {} power(s)...", prevSize);
+		if (prevSize > 0) {
+			LOGGER.info("Validating {} power(s)...", prevSize);
+		}
 
-		for (var holder : contents.values()) {
+		for (var holder : this.contents.values()) {
 
 			try (Reporter.Scoped reporter = new Reporter.Scoped("{\"" + holder.id() + "\"}", problems -> LOGGER.error("Found problems while validating {}:\n{}", holder.id().asDisplayString(false), problems))) {
 
-				ContextValidator validator = new ContextValidator(ContextValidator.Parameters.EMPTY, reporter, registries);
+				ContextValidator validator = new ContextValidator(ContextValidator.Parameters.EMPTY, reporter, this.registries);
 				holder.validate(validator);
 
 				if (!reporter.hasProblems()) {
@@ -198,13 +210,21 @@ public class ServerPowerManager extends AbstractContentAndTagManager<PowerIdenti
 		}
 
 		this.contents = validatedContents.build();
-		LOGGER.info("Finished validating {} power(s). Power manager contains {} power(s)", prevSize, contents.size());
 
-		LOGGER.info("Parsing power tags from data packs...");
-		this.tags = ImmutableMap.copyOf(tagLoader.build(pendingTags));
+		if (!this.contents.isEmpty()) {
+			LOGGER.info("Finished validating {} power(s). Power manager contains {} power(s)", prevSize, contents.size());
+		}
 
-		LOGGER.info("Finished parsing power tags from data packs. Power manager contains {} power tag(s)", tags.size());
+		if (!this.pendingTags.isEmpty()) {
+			LOGGER.info("Parsing power tags from data packs...");
+		}
+
+		this.tags = ImmutableMap.copyOf(this.tagLoader.build(this.pendingTags));
 		this.pendingTags = Map.of();
+
+		if (!this.tags.isEmpty()) {
+			LOGGER.info("Finished parsing power tags from data packs. Power manager contains {} power tag(s)", this.tags.size());
+		}
 
 	}
 

@@ -7,11 +7,11 @@ import io.github.eggohito.kaya.condition.manager.ConditionManager;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.registry.KayaConditionTypes;
-import io.github.eggohito.kaya.registry.KayaRegistryKeys;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+
+import java.util.function.Function;
 
 public record ReferenceCondition(ResourceLocation value) implements Condition {
 
@@ -32,48 +32,63 @@ public record ReferenceCondition(ResourceLocation value) implements Condition {
 
 	@Override
 	public boolean test(Context context) {
-		return ConditionManager.getInstance().getAsResult(this.value()).mapOrElse(
-			condition -> {
 
-				try {
+		Condition condition = ConditionManager.getInstance()
+			.getAsResult(this.value())
+			.mapOrElse(Function.identity(), error -> null);
 
-					if (context.visitor().push(condition)) {
-						return condition.test(context.forChild(".{\"" + this.value() + "\"}"));
-					}
+		if (condition == null) {
+			return false;
+		}
 
-					else {
-						context.forChild(".value").reportProblem("Condition with ID \"" + this.value() + "\" was tested recursively!");
-					}
+		try {
 
-				}
+			if (VISITOR.push(condition)) {
+				return condition.test(context.forChild(".{\"" + this.value() + "\"}"));
+			}
 
-				finally {
-					context.visitor().pop(condition);
-				}
+			else {
+				context.forChild(".value").reportProblem("Condition with ID \"" + this.value() + "\" was tested recursively!");
+			}
 
-				return false;
+			return false;
 
-			},
-			error -> false
-		);
+		}
+
+		finally {
+			VISITOR.pop(condition);
+		}
+
 	}
 
 	@Override
 	public void validate(ContextValidator validator) {
 
 		Condition.super.validate(validator);
-
-		ResourceKey<Condition> valueKey = ResourceKey.create(KayaRegistryKeys.CONDITION, this.value());
 		ContextValidator valueValidator = validator.forChild(".value");
 
-		if (validator.hasVisited(valueKey)) {
-			valueValidator.reportProblem("Condition with ID \"" + valueKey.location() + "\" was referenced recursively!");
+		Condition condition = ConditionManager.getInstance().getAsResult(this.value())
+			.resultOrPartial(valueValidator::reportProblem)
+			.orElse(null);
+
+		if (condition == null) {
+			return;
 		}
 
-		else {
-			ConditionManager.getInstance().getAsResult(this.value())
-				.ifSuccess(condition -> condition.validate(validator.visitChild(".{\"" + valueKey.location() + "\"}", valueKey)))
-				.ifError(error -> valueValidator.reportProblem(error.message()));
+		try {
+
+			if (VISITOR.push(condition)) {
+				condition.validate(validator.forChild(".{\"" + this.value() + "\"}"));
+			}
+
+			else {
+				valueValidator.reportProblem("Condition with ID \"" + this.value() + "\" was referenced recursively!");
+			}
+
+		}
+
+		finally {
+			VISITOR.pop(condition);
 		}
 
 	}

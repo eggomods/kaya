@@ -10,7 +10,6 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.datafixers.util.Either;
 import io.github.eggohito.kaya.context.ContextValidatable;
 import io.github.eggohito.kaya.context.ContextValidator;
-import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
 import io.github.eggohito.kaya.power.manager.PowerManager;
@@ -122,16 +121,16 @@ public record PowerArgument(boolean allowTags) implements ArgumentType<PowerArgu
 
 		}
 
-		record Collection(TagKey<Power> tag) implements Result {
+		record Collection(TagKey<PowerHolder<?>> tag) implements Result {
 
 			@Override
 			public List<PowerHolder<?>> get() throws CommandSyntaxException {
-				return PowerManager.getInstance().getTagAsResult(this.id()).getOrThrow(error -> MiscUtil.createCommandException(() -> error));
+				return PowerManager.getInstance().getTagAsResult(this.tag()).getOrThrow(error -> MiscUtil.createCommandException(() -> error));
 			}
 
 			@Override
 			public void validate(ContextValidator validator) {
-				PowerManager.getInstance().getTagAsResult(this.id()).ifError(error -> validator.reportProblem(error.message()));
+				PowerManager.getInstance().getTagAsResult(this.tag()).ifError(error -> validator.reportProblem(error.message()));
 			}
 
 			public ResourceLocation id() {

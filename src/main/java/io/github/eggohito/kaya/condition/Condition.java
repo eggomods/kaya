@@ -7,12 +7,15 @@ import io.github.eggohito.kaya.codec.MultiAlternativeCodec;
 import io.github.eggohito.kaya.condition.custom.ConstantCondition;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextUser;
+import io.github.eggohito.kaya.context.visitor.Visitor;
 import io.github.eggohito.kaya.registry.KayaRegistries;
 import io.github.eggohito.kaya.util.alias.FixedRegistryAlias;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 
 public interface Condition extends ContextUser {
+
+	Visitor<Condition> VISITOR = Visitor.createThreadLocalized();
 
 	Codec<Condition> CODEC = Codec.lazyInitialized(() -> new MultiAlternativeCodec<>(Type.CODEC.dispatch(Condition::getType, Type::mapCodec), ConstantCondition.INLINE_CODEC));
 

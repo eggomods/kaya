@@ -31,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
 
 public record ActionArgument(HolderLookup.Provider registries, boolean allowInlineDefinitions, boolean allowTags) implements ArgumentType<ActionArgument.Result> {
 
@@ -134,15 +135,18 @@ public record ActionArgument(HolderLookup.Provider registries, boolean allowInli
 
 		List<Action> get() throws CommandSyntaxException;
 
-		record Collection(TagKey<Action> tag) implements Result {
+		record Collection(TagKey<ActionHolder<?>> tag) implements Result {
 
 			@Override
 			public List<Action> get() throws CommandSyntaxException {
-				return ActionManager.getInstance().getTagAsResult(tag().location())
+
+				Stream<Action> actions = ActionManager.getInstance().getTagAsResult(tag().location())
 					.getOrThrow(error -> MiscUtil.createCommandException(() -> error))
 					.stream()
-					.map(ActionHolder::valueGeneric)
-					.toList();
+					.map(ActionHolder::value);
+
+				return actions.toList();
+
 			}
 
 		}
@@ -151,10 +155,13 @@ public record ActionArgument(HolderLookup.Provider registries, boolean allowInli
 
 			@Override
 			public List<Action> get() throws CommandSyntaxException {
-				return ActionManager.getInstance().getAsResult(id())
-					.map(ActionHolder::valueGeneric)
-					.map(List::of)
-					.getOrThrow(error -> MiscUtil.createCommandException(() -> error));
+
+				Action action = ActionManager.getInstance().getAsResult(id())
+					.getOrThrow(error -> MiscUtil.createCommandException(() -> error))
+					.value();
+
+				return List.of(action);
+
 			}
 
 		}

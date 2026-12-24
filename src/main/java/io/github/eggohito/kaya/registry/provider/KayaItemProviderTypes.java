@@ -13,7 +13,9 @@ public final class KayaItemProviderTypes {
 
 	public static final ItemProvider.Type<CompositeConditionalItemProvider> COMPOSITE_CONDITIONAL = registerInternal("conditional/composite", CompositeConditionalItemProvider.CODEC, CompositeConditionalItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<ConditionalItemProvider> CONDITIONAL = registerInternal("conditional", ConditionalItemProvider.CODEC, ConditionalItemProvider.STREAM_CODEC);
+	public static final ItemProvider.Type<ConstantItemProvider> CONSTANT = registerInternal("constant", ConstantItemProvider.CODEC, ConstantItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<ContextItemProvider> CONTEXT = registerInternal("context", ContextItemProvider.CODEC, ContextItemProvider.STREAM_CODEC);
+	public static final ItemProvider.Type<ReferenceItemProvider> REFERENCE = registerInternal("reference", ReferenceItemProvider.CODEC, ReferenceItemProvider.STREAM_CODEC);
 	public static final ItemProvider.Type<WeightedItemProvider> WEIGHTED = registerInternal("weighted", WeightedItemProvider.CODEC, WeightedItemProvider.STREAM_CODEC);
 
 	public static final ItemProvider.Type<FromSlotItemProvider> FROM_SLOT = registerInternal("from_slot", FromSlotItemProvider.CODEC, FromSlotItemProvider.STREAM_CODEC);

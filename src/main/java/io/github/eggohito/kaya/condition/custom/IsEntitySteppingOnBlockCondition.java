@@ -7,16 +7,12 @@ import io.github.eggohito.kaya.condition.Condition;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.context.ContextValidator;
 import io.github.eggohito.kaya.context.parameter.BlockContextParameter;
-import io.github.eggohito.kaya.exception.PosOutOfBoundsException;
-import io.github.eggohito.kaya.exception.PosUnloadedException;
 import io.github.eggohito.kaya.provider.custom.entity.EntityProvider;
 import io.github.eggohito.kaya.registry.KayaConditionTypes;
 import io.github.eggohito.kaya.util.CachedBlock;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
 
 public record IsEntitySteppingOnBlockCondition(Condition steppedOnCondition, EntityProvider entity) implements Condition {
 
@@ -42,42 +38,18 @@ public record IsEntitySteppingOnBlockCondition(Condition steppedOnCondition, Ent
 	@Override
 	public boolean test(Context context) {
 
-		Level level = context.level();
-		Entity entity = entity().getValue(context.forChild(".entity")).orElse(null);
-
 		try {
-
-			if (!context.visitor().push(this)) {
-				return false;
-			}
-
-			else if (entity == null || !entity.onGround()) {
-				return false;
-			}
-
-			else {
-
-				try {
-
-					BlockPos steppingPos = entity.getOnPos();
-					Context steppedOnContext = new Context.Builder(context)
-						.withRequired(STEPPED_ON_BLOCK, CachedBlock.fromLoadedPos(level, steppingPos))
-						.build(level);
-
-					return steppedOnCondition().test(steppedOnContext.forChild(".stepped_on_condition"));
-
-				}
-
-				catch (PosUnloadedException | PosOutOfBoundsException ignored) {
-					return false;
-				}
-
-			}
-
+			return VISITOR.push(this) && entity().getValue(context.forChild(".entity"))
+				.filter(Entity::onGround)
+				.map(Entity::getOnPos)
+				.flatMap(steppedOnPos -> CachedBlock.optionallyFromLoadedPos(context.level(), steppedOnPos))
+				.map(steppedOnBlock -> new Context.Builder(context).withRequired(STEPPED_ON_BLOCK, steppedOnBlock).build(context.level()))
+				.filter(steppedContext -> steppedOnCondition().test(steppedContext.forChild(".stepped_on_condition")))
+				.isPresent();
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

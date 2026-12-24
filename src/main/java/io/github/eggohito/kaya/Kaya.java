@@ -1,23 +1,18 @@
 package io.github.eggohito.kaya;
 
-import io.github.eggohito.kaya.action.manager.ActionManager;
 import io.github.eggohito.kaya.command.ActionCommand;
 import io.github.eggohito.kaya.command.ConditionCommand;
 import io.github.eggohito.kaya.command.PowerCommand;
 import io.github.eggohito.kaya.command.ResourceCommand;
-import io.github.eggohito.kaya.condition.manager.ConditionManager;
 import io.github.eggohito.kaya.config.KayaCommonConfig;
 import io.github.eggohito.kaya.duck.internal.CommandStorageExtension;
 import io.github.eggohito.kaya.duck.internal.PowerRecipeDisplayHolder;
 import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.integration.CommonConfigIntegrations;
 import io.github.eggohito.kaya.integration.PowerIntegrations;
-import io.github.eggohito.kaya.key.manager.KeyStateManager;
 import io.github.eggohito.kaya.network.KayaServerboundPacketListener;
 import io.github.eggohito.kaya.network.packet.KayaPackets;
 import io.github.eggohito.kaya.network.packet.clientbound.ClientboundClearCachedLogsPacket;
-import io.github.eggohito.kaya.power.global.manager.GlobalPowerSetManager;
-import io.github.eggohito.kaya.power.manager.PowerManager;
 import io.github.eggohito.kaya.registry.*;
 import io.github.eggohito.kaya.registry.area.KayaAreaTypes;
 import io.github.eggohito.kaya.registry.attachment.KayaEntityAttachments;
@@ -27,7 +22,6 @@ import io.github.eggohito.kaya.registry.provider.KayaValueProviderKinds;
 import io.github.eggohito.kaya.registry.provider.KayaValueProviderTypes;
 import io.github.eggohito.kaya.registry.recipe.KayaRecipeBookCategories;
 import io.github.eggohito.kaya.registry.recipe.KayaRecipeSerializers;
-import io.github.eggohito.kaya.tag.manager.NestedTagManager;
 import io.github.eggohito.kaya.util.alias.ResourceLocationAlias;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.fabricmc.api.ModInitializer;
@@ -115,13 +109,6 @@ public final class Kaya implements ModInitializer {
 		KayaActionTypes.registerAll();
 		KayaConditionTypes.registerAll();
 		KayaPowerTypes.registerAll();
-
-		ActionManager.getInstance().init();
-		ConditionManager.getInstance().init();
-		GlobalPowerSetManager.getInstance().init();
-		KeyStateManager.getInstance().init();
-		NestedTagManager.getInstance().init();
-		PowerManager.getInstance().init();
 
 		PowerIntegrations.init();
 		KayaContextParameters.registerAll();

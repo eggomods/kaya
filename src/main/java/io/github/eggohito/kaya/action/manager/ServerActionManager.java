@@ -29,8 +29,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.TagLoader;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -67,20 +65,20 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
 
 		CompletableFuture<Map<ResourceLocation, JsonWithSource>> pendingActions = CompletableFuture
-			.supplyAsync(() -> MiscUtil.collectJson(manager, contentLoader, ops, LOGGER::error), backgroundExecutor);
+			.supplyAsync(() -> MiscUtil.collectJson(manager, this.contentLoader, this.ops, LOGGER::error), backgroundExecutor);
 		CompletableFuture<Map<ResourceLocation, List<TagLoader.EntryWithSource>>> pendingTags = CompletableFuture
-			.supplyAsync(() -> tagLoader.load(manager), backgroundExecutor);
+			.supplyAsync(() -> this.tagLoader.load(manager), backgroundExecutor);
 
 		return pendingActions.thenCombine(pendingTags, Pair::of)
 			.thenCompose(barrier::wait)
-			.thenAcceptAsync(pair -> this.apply(manager, Profiler.get(), pair.getFirst(), pair.getSecond()), gameExecutor);
+			.thenAcceptAsync(pair -> this.apply(pair.getFirst(), pair.getSecond()), gameExecutor);
 
 	}
 
 	@Override
 	public void init() {
 
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withRegistries);
 		DEPENDENCIES.add(ConditionManager.ID);
 
 		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(ConditionManager.ID, ID);
@@ -100,8 +98,8 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 
 	}
 
-	private ServerActionManager withOps(@NotNull HolderLookup.Provider provider) {
-		this.ops = provider.createSerializationContext(JsonOps.INSTANCE);
+	private ServerActionManager withRegistries(@NotNull HolderLookup.Provider registries) {
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		return this;
 	}
 
@@ -109,18 +107,19 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 		ServerPlayNetworking.send(recipient, new ClientboundUpdateActionsPacket(this.contents, this.tags));
 	}
 
-	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pendingActions, Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags) {
-
-		LOGGER.info("Parsing actions from data packs...");
+	private void apply(Map<ResourceLocation, JsonWithSource> pendingActions, Map<ResourceLocation, List<TagLoader.EntryWithSource>> pendingTags) {
 
 		ImmutableMap.Builder<ResourceLocation, ActionHolder<?>> builder = ImmutableMap.builder();
-		this.contents = ImmutableMap.of();
+
+		if (!pendingActions.isEmpty()) {
+			LOGGER.info("Parsing actions from data packs...");
+		}
 
 		pendingActions.forEach((id, jsonWithSource) -> {
 
 			ResourceLocationUtil.setCurrent(id);
 			MiscUtil.handleResult(
-				Action.CODEC.parse(ops, jsonWithSource.json()),
+				Action.CODEC.parse(this.ops, jsonWithSource.json()),
 				action -> builder.put(id, new ActionHolder<>(id, action)),
 				warning -> LOGGER.warn("Found warning(s) while parsing action \"{}\" from data pack [{}]: {}", id, jsonWithSource.source(), warning),
 				error -> LOGGER.error("Error trying to parse action \"{}\" from data pack [{}] (skipping): {}", id, jsonWithSource.source(), error)
@@ -133,17 +132,24 @@ public class ServerActionManager extends AbstractContentAndTagManager<ResourceLo
 		this.contents = builder.build();
 		this.pendingTags = pendingTags;
 
-		LOGGER.info("Finished parsing actions from data packs. Action manager contains {} action(s)", contents.size());
+		if (!this.contents.isEmpty()) {
+			LOGGER.info("Finished parsing actions from data packs. Action manager contains {} action(s)", this.contents.size());
+		}
 
 	}
 
 	private void finalize(ReloadableServerResources resources) {
 
-		LOGGER.info("Parsing action tags from data packs...");
-		this.tags = ImmutableMap.copyOf(tagLoader.build(pendingTags));
+		if (!this.pendingTags.isEmpty()) {
+			LOGGER.info("Parsing action tags from data packs...");
+		}
 
-		LOGGER.info("Finished parsing action tags from data packs. Action manager contains {} action tag(s)", tags.size());
+		this.tags = ImmutableMap.copyOf(this.tagLoader.build(this.pendingTags));
 		this.pendingTags = Map.of();
+
+		if (!this.tags.isEmpty()) {
+			LOGGER.info("Finished parsing action tags from data packs. Action manager contains {} action tag(s)", this.tags.size());
+		}
 
 	}
 

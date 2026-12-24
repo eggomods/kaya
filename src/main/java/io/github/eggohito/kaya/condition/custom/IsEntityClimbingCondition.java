@@ -32,16 +32,15 @@ public record IsEntityClimbingCondition(EntityProvider entity) implements Condit
 	public boolean test(Context context) {
 
 		try {
-			return entity().getValue(context.forChild(".entity"))
-				.stream()
+			return VISITOR.push(this) && entity.getValue(context.forChild(".entity"))
 				.filter(LivingEntity.class::isInstance)
 				.map(LivingEntity.class::cast)
-				.filter(entity -> context.visitor().push(this))
-				.anyMatch(LivingEntity::onClimbable);
+				.filter(LivingEntity::onClimbable)
+				.isPresent();
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

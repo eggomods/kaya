@@ -11,15 +11,20 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.codec.KayaCodecs;
 import io.github.eggohito.kaya.codec.KayaStreamCodecs;
+import io.github.eggohito.kaya.event.ServerResourceLoadingEvents;
 import io.github.eggohito.kaya.mixin.access.EntityAccessor;
+import io.github.eggohito.kaya.network.packet.clientbound.ClientboundUpdatePowerDataPacket;
 import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.PowerHolder;
 import io.github.eggohito.kaya.power.PowerIdentifier;
+import io.github.eggohito.kaya.power.entity.MutablePowers;
 import io.github.eggohito.kaya.power.entity.Powers;
 import io.github.eggohito.kaya.power.manager.PowerManager;
 import io.github.eggohito.kaya.registry.attachment.KayaEntityAttachments;
+import io.github.eggohito.kaya.util.MiscUtil;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectLinkedOpenHashSet;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.nbt.NbtOps;
@@ -29,8 +34,11 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import org.apache.commons.lang3.function.Consumers;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.event.Level;
@@ -129,8 +137,8 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 
 	public static void onChanged(@NotNull Entity holder, @Nullable PowersAttachment oldValue, @Nullable PowersAttachment newValue) {
 
-		//  If there is no new value and an old value, it means the attachment was removed
-		if (newValue == null && oldValue != null) {
+		//  if there's an old value but no new value, it means the attachment was removed
+		if (oldValue != null && newValue == null) {
 
 			for (var instance : oldValue.instances().values()) {
 				instance.onRevoked(holder);
@@ -139,40 +147,45 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 
 		}
 
-		//  If there is no old value and a new value, it means the attachment was initialized
+		//  if there's no old value and there's a new value, it means the attachment was initialized
 		else if (oldValue == null && newValue != null) {
 
 			for (var instance : newValue.instances().values()) {
 
-				//  Only invoke the granted/added callbacks if it's NOT the entity's first tick
-				//  (which is the case if the entity is newly spawned
+				//  only invoke the granted/added callbacks if the entity hasn't been ticked for the first time yet
+				// (which will be the case if it's newly spawned)
 				if (!((EntityAccessor) holder).isFirstTick()) {
 					instance.onGranted(holder);
 					instance.onAdded(holder);
 				}
 
-				instance.onInit(holder);
+				instance.onInit(holder, false);
 
 			}
 
 		}
 
-		//  If both old and new values are present, it means the attachment was changed
+		//  if both old and new values are present, it means the attachment was changed
 		else if (oldValue != null) {
 
-			//  Get the difference between the old and new attachments (for initial callbacks)
+			//  collect and iterate through all instances that were "refreshed"
+			//  (e.g: revoked/granted back since the /reload command was executed)
+			Set<Map.Entry<PowerIdentifier, Power.Instance<?>>> refreshed = Sets.difference(oldValue.instances().entrySet(), newValue.instances().entrySet());
+			refreshed.forEach(entry -> newValue.invokeCallback(entry.getKey(), instance -> instance.onInit(holder, true)));
+
+			//  collect and iterate through all instances that were granted/revoked
+			//  (added/removed to the entity for the first/last time respectively)
 			Set<PowerIdentifier> revoked = Sets.difference(oldValue.instances().keySet(), newValue.instances().keySet());
 			Set<PowerIdentifier> granted = Sets.difference(newValue.instances().keySet(), oldValue.instances().keySet());
 
-			//  Iterate through all the powers that has been revoked/granted
 			revoked.forEach(id -> oldValue.invokeCallback(id, instance -> instance.onRevoked(holder)));
 			granted.forEach(id -> newValue.invokeCallback(id, instance -> instance.onGranted(holder)));
 
-			//  Get the difference between the sources of the old and new attachments (for recurring callbacks)
+			//  collect and iterate through all instances that were added/removed
+			//  (added/removed to the entity with a different source)
 			Set<Map.Entry<PowerIdentifier, ResourceLocation>> removed = Sets.difference(oldValue.sources().entries(), newValue.sources().entries());
 			Set<Map.Entry<PowerIdentifier, ResourceLocation>> added = Sets.difference(newValue.sources().entries(), oldValue.sources().entries());
 
-			//  Iterate through all the powers that has been removed/added
 			removed.forEach(entry -> oldValue.invokeCallback(entry.getKey(), instance -> instance.onRemoved(holder)));
 			added.forEach(entry -> newValue.invokeCallback(entry.getKey(), instance -> instance.onAdded(holder)));
 
@@ -218,7 +231,7 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 			}
 
 			else {
-				identity = identity.apply2stable((unit, o) -> unit, DataResult.error(() -> "Couldn't transfer old data of " + entry.id().asDisplayString(false) + ", as it's now using a different power type!"));
+				identity = identity.apply2stable((unit, o) -> unit, DataResult.error(() -> "Could not transfer old data of %s, as it is now using a different type!".formatted(entry.id().asDisplayString(false))));
 			}
 
 			instancesMap.put(powerId, instance);
@@ -233,12 +246,107 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 
 	//  TODO:   Remove this once the codebase has been ported to 26.1.x since decoding/encoding data attachments
 	//          in FAPI in that version promotes its partial result
-	private static void onLoad(Entity entity, ServerLevel serverLevel) {
+	private static void onLoad(Entity holder, ServerLevel serverLevel) {
+		Optional.ofNullable(holder.getAttached(KayaEntityAttachments.POWERS))
+			.flatMap(PowersAttachment::decodingErrors)
+			.ifPresent(errors -> Kaya.logOnce(Level.WARN, "Found error(s) while decoding powers attachment on entity %s:\n%s".formatted(holder.getName().getString(), errors)));
+	}
 
-		PowersAttachment attachment = entity.getAttached(KayaEntityAttachments.POWERS);
+	private static void onReload(RegistryOps<Tag> ops, Entity holder) {
 
-		if (attachment != null) {
-			attachment.decodingErrors().ifPresent(errors -> Kaya.logOnce(Level.WARN, "Found error(s) while decoding powers attachment on entity %s: %s".formatted(entity.getName().getString(), errors)));
+		Map<PowerIdentifier, Tag> pendingDataSync = new Object2ObjectOpenHashMap<>();
+		Map<PowerIdentifier, Power.Type<?>> oldTypes = new Object2ObjectOpenHashMap<>();
+
+		try (MutablePowers mutablePowers = MutablePowers.getNullable(holder)) {
+
+			if (mutablePowers == null) {
+				return;
+			}
+
+			//  cache the previous data and type of all powers
+			//  (unregistered powers will not have its type or data cached and will be revoked)
+			for (var id : mutablePowers.getAllIds()) {
+
+				if (PowerManager.getInstance().contains(id)) {
+
+					Power.Instance<?> oldInstance = mutablePowers.getInstance(id);
+					oldTypes.put(id, oldInstance.power().getType());
+
+					MiscUtil.handleResult(
+						oldInstance.encodeData(ops),
+						tag -> pendingDataSync.put(id, tag),
+						warning -> Kaya.LOGGER.warn("Found warning(s) while encoding and transferring old data of {} from entity {} during the reloading process: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+						error -> Kaya.LOGGER.warn("Could not encode and transfer old data of {} from entity {} during the reloading process (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
+					);
+
+				}
+
+				else {
+
+					for (var source : mutablePowers.getSources(id)) {
+						mutablePowers.revoke(id, source);
+					}
+
+					Kaya.LOGGER.warn("Removed unregistered {} from entity {}!", id.asDisplayString(false), holder.getName().getString());
+
+				}
+
+			}
+
+			//  refresh current powers (by revoking and granting it back) and try to transfer its previously cached data
+			//  (by checking if the power has cached data and if its old and current type is still the same)
+			for (var id : mutablePowers.getAllIds()) {
+
+				for (var source : mutablePowers.getSources(id)) {
+					mutablePowers.revoke(id, source);
+					mutablePowers.grant(id, source);
+				}
+
+				if (pendingDataSync.containsKey(id)) {
+
+					Tag oldData = pendingDataSync.get(id);
+					Power.Instance<?> newInstance = mutablePowers.getInstance(id);
+
+					if (Objects.equals(oldTypes.get(id), newInstance.power().getType())) {
+						MiscUtil.handleResult(
+							newInstance.decodeData(ops, oldData),
+							Consumers.nop(),
+							warning -> Kaya.LOGGER.warn("Found warnings while decoding old data of {} from entity {} during the reloading process: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+							error -> Kaya.LOGGER.warn("Could not decode transferred old data of {} from entity {} during the reloading process (skipping): {}", id.asDisplayString(false), holder.getName().getString(), error)
+						);
+					}
+
+					else {
+						Kaya.LOGGER.warn("Could not transfer old data of {} from entity {}, as it is now using a different type!", id.asDisplayString(false), holder.getName().getString());
+					}
+
+				}
+
+			}
+
+		}
+
+		if (!pendingDataSync.isEmpty()) {
+			MiscUtil.broadcastCustomToAll(holder, () -> new ClientboundUpdatePowerDataPacket(holder.getId(), pendingDataSync));
+		}
+
+	}
+
+	private static void onPackContentsSynced(ServerPlayer player, boolean joined) {
+
+		MinecraftServer server = player.server;
+		RegistryOps<Tag> ops = server.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+
+		for (var level : server.getAllLevels()) {
+
+			for (var entity : level.getAllEntities()) {
+
+				if (!(entity instanceof ServerPlayer) || !joined) {
+					onReload(ops, entity);
+				}
+
+			}
+
 		}
 
 	}
@@ -267,7 +375,12 @@ public record PowersAttachment(ImmutableMap<PowerIdentifier, Power.Instance<?>> 
 	}
 
 	static {
+
 		ServerEntityEvents.ENTITY_LOAD.register(Powers.ID, PowersAttachment::onLoad);
+
+		ServerResourceLoadingEvents.RELOAD.addPhaseOrdering(PowerManager.ID, Powers.ID);
+		ServerResourceLoadingEvents.RELOAD.register(Powers.ID, PowersAttachment::onPackContentsSynced);
+
 	}
 
 }
