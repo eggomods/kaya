@@ -23,8 +23,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.profiling.Profiler;
-import net.minecraft.util.profiling.ProfilerFiller;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
@@ -55,15 +53,15 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	@Override
 	public @NotNull CompletableFuture<Void> reload(PreparationBarrier barrier, ResourceManager manager, Executor backgroundExecutor, Executor gameExecutor) {
-		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, loader, ops, LOGGER::error), backgroundExecutor)
+		return CompletableFuture.supplyAsync(() -> MiscUtil.collectJson(manager, this.loader, this.ops, LOGGER::error), backgroundExecutor)
 			.thenCompose(barrier::wait)
-			.thenAcceptAsync(pending -> this.apply(manager, Profiler.get(), pending), gameExecutor);
+			.thenAcceptAsync(this::apply, gameExecutor);
 	}
 
 	@Override
 	public void init() {
 
-		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withOps);
+		ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ID, this::withRegistries);
 		ServerPlayConnectionEvents.INIT.register(ID, (handler, server) -> this.send(handler.player));
 
 		ServerResourceLoadingEvents.RELOAD.register(ID, (player, joined) -> {
@@ -76,8 +74,8 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 
 	}
 
-	private ServerConditionManager withOps(@NotNull HolderLookup.Provider provider) {
-		this.ops = provider.createSerializationContext(JsonOps.INSTANCE);
+	private ServerConditionManager withRegistries(@NotNull HolderLookup.Provider registries) {
+		this.ops = registries.createSerializationContext(JsonOps.INSTANCE);
 		return this;
 	}
 
@@ -85,16 +83,19 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 		ServerPlayNetworking.send(recipient, new ClientboundUpdateConditionsPacket(this.contents));
 	}
 
-	private void apply(ResourceManager manager, ProfilerFiller profiler, Map<ResourceLocation, JsonWithSource> pending) {
+	private void apply(Map<ResourceLocation, JsonWithSource> pending) {
 
-		LOGGER.info("Parsing conditions from data packs...");
 		ImmutableMap.Builder<ResourceLocation, Condition> builder = ImmutableMap.builder();
+
+		if (!pending.isEmpty()) {
+			LOGGER.info("Parsing conditions from data packs...");
+		}
 
 		pending.forEach((id, jsonWithSource) -> {
 
 			ResourceLocationUtil.setCurrent(id);
 			MiscUtil.handleResult(
-				Condition.CODEC.parse(ops, jsonWithSource.json()),
+				Condition.CODEC.parse(this.ops, jsonWithSource.json()),
 				condition -> builder.put(id, condition),
 				warning -> LOGGER.warn("Found warning(s) while parsing condition \"{}\" from data pack [{}]: {}", id, jsonWithSource.source(), warning),
 				error -> LOGGER.error("Error trying to parse condition \"{}\" from data pack [{}] (skipping): {}", id, jsonWithSource.source(), error)
@@ -105,8 +106,16 @@ public class ServerConditionManager extends AbstractContentManager<ResourceLocat
 		});
 
 		this.contents = builder.build();
-		LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", contents.size());
 
+		if (!this.contents.isEmpty()) {
+			LOGGER.info("Finished parsing conditions from data packs. Parsed {} condition(s)", this.contents.size());
+		}
+
+	}
+
+	@Override
+	public String toString() {
+		return "Condition manager";
 	}
 
 }

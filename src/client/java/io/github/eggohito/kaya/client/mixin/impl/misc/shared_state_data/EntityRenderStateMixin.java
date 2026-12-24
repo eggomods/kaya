@@ -1,17 +1,15 @@
 package io.github.eggohito.kaya.client.mixin.impl.misc.shared_state_data;
 
-import io.github.eggohito.kaya.client.duck.EntityRenderCache;
 import io.github.eggohito.kaya.client.duck.KayaSharedStateData;
 import io.github.eggohito.kaya.client.util.SharedStateDataKey;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.world.entity.Entity;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(EntityRenderState.class)
-public abstract class EntityRenderStateMixin implements EntityRenderCache, KayaSharedStateData {
+public abstract class EntityRenderStateMixin implements KayaSharedStateData {
 
 	@Unique
 	private Reference2ObjectOpenHashMap<SharedStateDataKey<?>, Object> kaya$data;
@@ -51,26 +49,6 @@ public abstract class EntityRenderStateMixin implements EntityRenderCache, KayaS
 		this.kaya$data.clear();
 		this.kaya$data.trim();
 
-	}
-
-	@Override
-	public int kaya$getColor() {
-		throw new UnsupportedOperationException("Use methods from KayaSharedStateData instead!");
-	}
-
-	@Override
-	public void kaya$setColor(int color) {
-		throw new UnsupportedOperationException("Use methods from KayaSharedStateData instead!");
-	}
-
-	@Override
-	public Entity kaya$getEntity() {
-		throw new UnsupportedOperationException("Use methods from KayaSharedStateData instead!");
-	}
-
-	@Override
-	public void kaya$setEntity(@Nullable Entity entity) {
-		throw new UnsupportedOperationException("Use methods from KayaSharedStateData instead!");
 	}
 
 }

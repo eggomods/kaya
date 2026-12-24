@@ -38,14 +38,13 @@ public record IsEntitySneakingCondition(EntityProvider entity) implements Condit
 	public boolean test(Context context) {
 
 		try {
-			return entity().getValue(context.forChild(".entity"))
-				.stream()
-				.filter(entity -> context.visitor().push(this))
-				.anyMatch(Entity::isShiftKeyDown);
+			return VISITOR.push(this) && entity().getValue(context.forChild(".entity"))
+				.filter(Entity::isShiftKeyDown)
+				.isPresent();
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

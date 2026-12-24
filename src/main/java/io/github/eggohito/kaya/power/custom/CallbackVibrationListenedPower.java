@@ -17,6 +17,7 @@ import io.github.eggohito.kaya.power.custom.misc.CooldownPower;
 import io.github.eggohito.kaya.provider.custom.number.IntProvider;
 import io.github.eggohito.kaya.registry.KayaPowerTypes;
 import io.github.eggohito.kaya.util.CachedBlock;
+import lombok.Getter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
@@ -27,6 +28,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.*;
 import net.minecraft.world.level.gameevent.vibrations.VibrationSystem;
 import org.jetbrains.annotations.NotNull;
@@ -82,45 +84,38 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 
 	public static final class Instance extends CooldownPower.Instance<CallbackVibrationListenedPower> {
 
-		private Container container;
+		private DynamicGameEventListener<Listener> dynamicListener;
 
 		Instance(@NotNull CallbackVibrationListenedPower power) {
 			super(power);
 		}
 
 		@Override
-		public void onInit(Entity holder) {
+		public void onInit(Entity holder, boolean refreshed) {
+			super.onInit(holder, refreshed);
+			this.refreshDynamicListener(holder);
+		}
 
-			super.onInit(holder);
-
-			this.reset();
-			this.update(holder, DynamicGameEventListener::add);
-
+		@Override
+		public void onGranted(Entity holder) {
+			super.onGranted(holder);
+			this.refreshDynamicListener(holder);
 		}
 
 		@Override
 		public void onRevoked(Entity holder) {
-
 			super.onRevoked(holder);
-
 			this.update(holder, DynamicGameEventListener::remove);
-			this.reset();
-
 		}
 
 		@Override
 		public void onTick(Entity holder) {
-
-			if (holder.level() instanceof ServerLevel serverLevel) {
-				this.getOrCreateContainer(holder).system().tick(serverLevel);
-			}
-
+			this.getOrCreateDynamicListener(holder).getListener().tick(holder.level());
 		}
 
 		@Override
 		public boolean shouldTick(Entity holder) {
-			return !holder.level().isClientSide()
-				&& this.canListen();
+			return !holder.level().isClientSide();
 		}
 
 		public boolean doesApply(Context context, Holder<GameEvent> vibration) {
@@ -136,18 +131,18 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 		public void update(Entity holder, BiConsumer<DynamicGameEventListener<?>, ServerLevel> updater) {
 
 			if (holder.level() instanceof ServerLevel serverLevel) {
-				updater.accept(this.getOrCreateContainer(holder).listener(), serverLevel);
+				updater.accept(this.getOrCreateDynamicListener(holder), serverLevel);
 			}
 
 		}
 
-		private Container getOrCreateContainer(Entity holder) {
+		private DynamicGameEventListener<Listener> getOrCreateDynamicListener(Entity holder) {
 
-			if (container == null) {
-				this.container = Container.of(this, holder);
+			if (this.dynamicListener == null) {
+				this.dynamicListener = new DynamicGameEventListener<>(new Listener(this, holder));
 			}
 
-			return this.container;
+			return this.dynamicListener;
 
 		}
 
@@ -156,12 +151,9 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 				|| power().vibration().get().contains(vibration);
 		}
 
-		private boolean canListen() {
-			return container != null;
-		}
-
-		private void reset() {
-			this.container = null;
+		private void refreshDynamicListener(Entity holder) {
+			this.dynamicListener = null;
+			this.getOrCreateDynamicListener(holder);
 		}
 
 	}
@@ -173,6 +165,8 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 
 		private final Data data = new Data();
 		private final User user = new User();
+
+		private Optional<CachedBlock> affectedBlockCache = Optional.empty();
 
 		private VibrationSubSystem(CallbackVibrationListenedPower.Instance instance, Entity holder) {
 			this.instance = instance;
@@ -187,10 +181,6 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 		@Override
 		public @NotNull User getVibrationUser() {
 			return user;
-		}
-
-		public void tick(ServerLevel level) {
-			VibrationSystem.Ticker.tick(level, this.getVibrationData(), this.getVibrationUser());
 		}
 
 		public final class User implements VibrationSystem.User {
@@ -208,10 +198,11 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 			@Override
 			public boolean canReceiveVibration(ServerLevel serverLevel, BlockPos blockPos, Holder<GameEvent> vibration, GameEvent.Context vibrationContext) {
 
+				affectedBlockCache = Optional.ofNullable(vibrationContext.affectedState()).map(blockState -> new CachedBlock(blockPos, blockState, serverLevel.getBlockEntity(blockPos)));
 				Context context = instance.createHolderContextBuilder(holder)
 					.withRequired(VIBRATION_POSITION, blockPos.getCenter())
 					.withNullable(VIBRATION_EMITTER, vibrationContext.sourceEntity())
-					.withRequired(VIBRATION_AFFECTED_BLOCK, CachedBlock.fromLoadedPos(serverLevel, blockPos))
+					.withOptional(VIBRATION_AFFECTED_BLOCK, affectedBlockCache)
 					.build(serverLevel);
 
 				return instance.doesApply(context, vibration);
@@ -223,7 +214,7 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 
 				Context context = instance.createHolderContextBuilder(holder)
 					.withRequired(VIBRATION_POSITION, blockPos.getCenter())
-					.withOptional(VIBRATION_AFFECTED_BLOCK, CachedBlock.optionallyFromLoadedPos(serverLevel, blockPos))
+					.withOptional(VIBRATION_AFFECTED_BLOCK, affectedBlockCache)
 					.withNullable(VIBRATION_EMITTER, entity)
 					.withNullable(VIBRATION_PROJECTILE_OWNER, projectileOwner)
 					.build(serverLevel);
@@ -231,28 +222,33 @@ public record CallbackVibrationListenedPower(HudElement hudElement, IntProvider 
 				instance.power().onListenedAction().execute(context.forChild(".on_listened_action"));
 				instance.trigger(holder);
 
+				affectedBlockCache = Optional.empty();
+
 			}
 
 		}
 
 	}
 
-	public record Container(VibrationSubSystem system, DynamicGameEventListener<VibrationSystem.Listener> listener) {
+	public static final class Listener extends VibrationSystem.Listener {
 
-		public static Container of(CallbackVibrationListenedPower.Instance instance, Entity holder) {
+		@Getter
+		private final VibrationSubSystem system;
+		@Getter
+		private final DeliveryMode deliveryMode;
 
-			var system = new VibrationSubSystem(instance, holder);
-			VibrationSystem.Listener listener = new VibrationSystem.Listener(system) {
+		private Listener(VibrationSubSystem system) {
+			super(system);
+			this.system = system;
+			this.deliveryMode = system.instance.power().deliveryMode();
+		}
 
-				@Override
-				public @NotNull DeliveryMode getDeliveryMode() {
-					return instance.power().deliveryMode();
-				}
+		private Listener(CallbackVibrationListenedPower.Instance instance, Entity holder) {
+			this(new VibrationSubSystem(instance, holder));
+		}
 
-			};
-
-			return new Container(system, new DynamicGameEventListener<>(listener));
-
+		public void tick(Level level) {
+			VibrationSystem.Ticker.tick(level, this.system.getVibrationData(), this.system.getVibrationUser());
 		}
 
 	}

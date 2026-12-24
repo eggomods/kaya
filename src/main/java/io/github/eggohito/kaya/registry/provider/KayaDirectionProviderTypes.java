@@ -16,6 +16,7 @@ public final class KayaDirectionProviderTypes {
 	public static final DirectionProvider.Type<ConstantDirectionProvider> CONSTANT = registerInternal("constant", ConstantDirectionProvider.CODEC, ConstantDirectionProvider.STREAM_CODEC);
 	public static final DirectionProvider.Type<ContextDirectionProvider> CONTEXT = registerInternal("context", ContextDirectionProvider.CODEC, ContextDirectionProvider.STREAM_CODEC);
 	public static final DirectionProvider.Type<OppositeDirectionProvider> OPPOSITE = registerInternal("opposite", OppositeDirectionProvider.CODEC, OppositeDirectionProvider.STREAM_CODEC);
+	public static final DirectionProvider.Type<ReferenceDirectionProvider> REFERENCE = registerInternal("reference", ReferenceDirectionProvider.CODEC, ReferenceDirectionProvider.STREAM_CODEC);
 	public static final DirectionProvider.Type<RotateDirectionProvider> ROTATE = registerInternal("rotate", RotateDirectionProvider.CODEC, RotateDirectionProvider.STREAM_CODEC);
 	public static final DirectionProvider.Type<WeightedDirectionProvider> WEIGHTED = registerInternal("weighted", WeightedDirectionProvider.CODEC, WeightedDirectionProvider.STREAM_CODEC);
 

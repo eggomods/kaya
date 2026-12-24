@@ -15,7 +15,7 @@ import org.jetbrains.annotations.NotNull;
 
 public interface ItemProvider extends ValueProvider<ItemStack> {
 
-	Codec<ItemProvider> CODEC = Codec.lazyInitialized(() -> new MultiAlternativeCodec<>(Type.CODEC.dispatch(ItemProvider::getType, Type::mapCodec), ContextItemProvider.INLINE_CODEC));
+	Codec<ItemProvider> CODEC = Codec.lazyInitialized(() -> new MultiAlternativeCodec<>(Type.CODEC.dispatch(ItemProvider::getType, Type::mapCodec), ContextItemProvider.INLINE_CODEC, ConstantItemProvider.INLINE_CODEC));
 
 	StreamCodec<RegistryFriendlyByteBuf, ItemProvider> STREAM_CODEC = Type.STREAM_CODEC.dispatch(ItemProvider::getType, Type::streamCodec);
 

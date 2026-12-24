@@ -4,7 +4,7 @@ import com.mojang.serialization.DataResult;
 
 import java.util.function.Function;
 
-public interface ContentManager<K, V> extends Manager {
+public interface ContentManager<K, V> extends Manager<V> {
 
 	DataResult<V> getAsResult(K key, Function<K, String> onError);
 

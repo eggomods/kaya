@@ -32,14 +32,13 @@ public record IsEntitySprintingCondition(EntityProvider entity) implements Condi
 	public boolean test(Context context) {
 
 		try {
-			return entity().getValue(context.forChild(".entity"))
-				.stream()
-				.filter(entity -> context.visitor().push(this))
-				.anyMatch(Entity::isSprinting);
+			return VISITOR.push(this) && entity().getValue(context.forChild(".entity"))
+				.filter(Entity::isSprinting)
+				.isPresent();
 		}
 
 		finally {
-			context.visitor().pop(this);
+			VISITOR.pop(this);
 		}
 
 	}

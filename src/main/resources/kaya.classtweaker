@@ -16,7 +16,6 @@ accessible class net/minecraft/resources/RegistryOps$HolderLookupAdapter
 accessible class net/minecraft/commands/arguments/item/ItemPredicateArgument$Context
 accessible method net/minecraft/commands/arguments/item/ItemPredicateArgument$Context <init> (Lnet/minecraft/core/HolderLookup$Provider;)V
 
-transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState io/github/eggohito/kaya/client/duck/EntityRenderCache
 transitive-inject-interface net/minecraft/client/renderer/entity/state/EntityRenderState io/github/eggohito/kaya/client/duck/KayaSharedStateData
 transitive-inject-interface net/minecraft/util/random/WeightedList io/github/eggohito/kaya/duck/WeightedExtension<TE;>
 transitive-inject-interface net/minecraft/world/entity/Entity io/github/eggohito/kaya/duck/MovingEntity

@@ -49,7 +49,7 @@ public record ClientboundUpdatePowerDataPacket(int entityId, Map<PowerIdentifier
 			: null;
 
 		if (holder == null) {
-			Kaya.LOGGER.warn("Couldn't sync data of the following powers to non-existent entity: [{}]", powersAndData().keySet().stream().map(PowerIdentifier::toString).collect(Collectors.joining(", ")));
+			Kaya.LOGGER.warn("Could not sync data of the following powers to non-existent entity: [{}]", powersAndData().keySet().stream().map(PowerIdentifier::toString).collect(Collectors.joining(", ")));
 		}
 
 		else if (attachment != null && attachment != PowersAttachment.EMPTY) {
@@ -63,19 +63,19 @@ public record ClientboundUpdatePowerDataPacket(int entityId, Map<PowerIdentifier
 				Tag data = entry.getValue();
 
 				if (!PowerManager.getInstance().contains(id)) {
-					Kaya.LOGGER.warn("Couldn't sync data of unregistered {}!", id.asDisplayString(false));
+					Kaya.LOGGER.warn("Could not sync data of unregistered {}!", id.asDisplayString(false));
 				}
 
 				else if (!powers.hasInstance(id)) {
-					Kaya.LOGGER.warn("Couldn't sync data of {} to entity {} as it wasn't granted!", id.asDisplayString(false), holder.getName().getString());
+					Kaya.LOGGER.warn("Could not sync data of {} to entity {}, which was not granted!", id.asDisplayString(false), holder.getName().getString());
 				}
 
 				else {
 					MiscUtil.handleResult(
 						powers.getInstance(id).decodeData(ops, data),
 						Consumers.nop(),
-						warning -> Kaya.LOGGER.warn("Found warnings while decoding data of instance for {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), warning),
-						error -> Kaya.LOGGER.error("Couldn't decode and receive data of instance for {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), error)
+						warning -> Kaya.LOGGER.warn("Found warnings while decoding data of {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), warning),
+						error -> Kaya.LOGGER.error("Could not decode and receive data of {} on entity {}: {}", id.asDisplayString(false), holder.getName().getString(), error)
 					);
 				}
 

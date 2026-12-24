@@ -3,10 +3,8 @@ package io.github.eggohito.kaya.context;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import io.github.eggohito.kaya.context.parameter.ContextParameter;
-import io.github.eggohito.kaya.context.visitor.Visitor;
 import io.github.eggohito.kaya.util.Reporter;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import lombok.Getter;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -25,13 +23,11 @@ public final class Context implements ContextHolder {
 	private final Reporter reporter;
 
 	private final ImmutableMap<ContextParameter<?>, Object> params;
-	private final Set<ContextUser> visited;
 
-	private Context(Level level, Reporter reporter, ImmutableMap<ContextParameter<?>, Object> params, Set<ContextUser> visited) {
+	private Context(Level level, Reporter reporter, ImmutableMap<ContextParameter<?>, Object> params) {
 		this.level = level;
 		this.reporter = reporter;
 		this.params = params;
-		this.visited = visited;
 	}
 
 	@Override
@@ -44,29 +40,8 @@ public final class Context implements ContextHolder {
 		return (T) this.params.get(parameter);
 	}
 
-	public Visitor<ContextUser> visitor() {
-		return new Visitor<>() {
-
-			@Override
-			public boolean contains(ContextUser element) {
-				return visited.contains(element);
-			}
-
-			@Override
-			public boolean push(ContextUser element) {
-				return visited.add(element);
-			}
-
-			@Override
-			public void pop(ContextUser element) {
-				visited.remove(element);
-			}
-
-		};
-	}
-
 	public Context forChild(String path) {
-		return new Context(this.level(), this.reporter().forChild(path), this.params, this.visited);
+		return new Context(this.level(), this.reporter().forChild(path), this.params);
 	}
 
 	public void reportProblem(String message) {
@@ -80,22 +55,19 @@ public final class Context implements ContextHolder {
 	public static final class Builder implements ContextHolder {
 
 		private final Map<ContextParameter<?>, Object> params;
-		private final Set<ContextUser> visited;
-
 		private Reporter reporter;
 
-		Builder(Map<ContextParameter<?>, Object> params, Reporter reporter, Set<ContextUser> visited) {
+		Builder(Map<ContextParameter<?>, Object> params, Reporter reporter) {
 			this.params = params;
 			this.reporter = reporter;
-			this.visited = visited;
 		}
 
 		public Builder(Context context) {
-			this(new Object2ObjectLinkedOpenHashMap<>(context.params), context.reporter, context.visited);
+			this(new Object2ObjectLinkedOpenHashMap<>(context.params), context.reporter);
 		}
 
 		public Builder() {
-			this(new Object2ObjectLinkedOpenHashMap<>(), new Reporter(), new ObjectOpenHashSet<>());
+			this(new Object2ObjectLinkedOpenHashMap<>(), new Reporter());
 		}
 
 		@Override
@@ -133,7 +105,7 @@ public final class Context implements ContextHolder {
 		}
 
 		public Context build(Level level) {
-			return new Context(level, this.reporter, ImmutableMap.copyOf(this.params), this.visited);
+			return new Context(level, this.reporter, ImmutableMap.copyOf(this.params));
 		}
 
 	}
