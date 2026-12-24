@@ -3,6 +3,7 @@ package io.github.eggohito.kaya.registry;
 import com.mojang.serialization.MapCodec;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.event.ModifierOrderCallback;
+import io.github.eggohito.kaya.event.RegistriesFrozenCallback;
 import io.github.eggohito.kaya.modifier.Modifier;
 import io.github.eggohito.kaya.modifier.custom.*;
 import net.minecraft.core.Registry;
@@ -26,6 +27,14 @@ public final class KayaModifierTypes {
 		Modifier.Type.ALIASES.addPathAlias("multiplication", MULTIPLY);
 		Modifier.Type.ALIASES.addPathAlias("division", DIVIDE);
 		Modifier.Type.ALIASES.addPathAlias("addition", ADD);
+
+		RegistriesFrozenCallback.EVENT.register(ModifierOrderCallback.PHASE, () -> {
+
+			try (Modifier.Orderer orderer = Modifier.Orderer.INSTANCE) {
+				ModifierOrderCallback.EVENT.invoker().order(orderer);
+			}
+
+		});
 
 		ModifierOrderCallback.EVENT.register(ModifierOrderCallback.PHASE, orderer -> orderer
 			.addLast(ADD)

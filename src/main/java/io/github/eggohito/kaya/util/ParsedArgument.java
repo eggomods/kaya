@@ -54,14 +54,6 @@ public final class ParsedArgument<A> implements ContextValidatable {
 		return result().resultOrPartial();
 	}
 
-	/**
-	 *  Use {@link #result()} or {@link #optionalResult()} to handle the parsed result safely
-	 */
-	@Deprecated(forRemoval = true)
-	public A argument() {
-		return result().getPartialOrThrow();
-	}
-
 	@Override
 	public void validate(ContextValidator validator) {
 		resultSupplier.get().resultOrPartial(validator::reportProblem);

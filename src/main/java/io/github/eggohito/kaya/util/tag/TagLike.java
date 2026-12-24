@@ -346,7 +346,7 @@ public final class TagLike<E> implements ContextValidatable {
 
 		public static <K, V, M extends ContentAndTagManager<K, V>> Source<V> fromManager(Supplier<M> managerSupplier, Function<ResourceLocation, K> toKey) {
 			return of(
-				Suppliers.memoize(managerSupplier.get()::toString),
+				Suppliers.memoize(() -> managerSupplier.get().toString()),
 				(id, required) -> managerSupplier.get().getAsResult(toKey.apply(id)).result().orElse(null),
 				id -> managerSupplier.get().getTagAsResult(id).result().orElse(null)
 			);

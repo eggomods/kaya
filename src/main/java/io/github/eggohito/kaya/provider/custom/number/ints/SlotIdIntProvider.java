@@ -43,7 +43,7 @@ public record SlotIdIntProvider(SlotRange slot) implements IntProvider {
 		IntProvider.super.validate(validator);
 
 		if (slot().size() > 1) {
-			validator.forChild(".slot").reportProblem("Slot with multiple IDs is not allowed!");
+			validator.forChild(".slot").reportProblem("Slot range \"" + slot().getSerializedName() + "\" has " + slot().size() + " slots, which is not allowed!");
 		}
 
 	}

@@ -22,11 +22,13 @@ public final class KayaIntProviderTypes {
 	public static final IntProvider.Type<FromFloatIntProvider> FROM_FLOAT = registerInternal("from_float", FromFloatIntProvider.CODEC, FromFloatIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<MaxIntProvider> MAX = registerInternal("max", MaxIntProvider.CODEC, MaxIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<MinIntProvider> MIN = registerInternal("min", MinIntProvider.CODEC, MinIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<ModulusIntProvider> MODULUS = registerInternal("modulus", ModulusIntProvider.CODEC, ModulusIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<NegateIntProvider> NEGATE = registerInternal("negate", NegateIntProvider.CODEC, NegateIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<ProductIntProvider> PRODUCT = registerInternal("product", ProductIntProvider.CODEC, ProductIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<QuotientIntProvider> QUOTIENT = registerInternal("quotient", QuotientIntProvider.CODEC, QuotientIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomBinomialIntProvider> RANDOM_BINOMIAL = registerInternal("random/binomial", RandomBinomialIntProvider.CODEC, RandomBinomialIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<RandomUniformIntProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformIntProvider.CODEC, RandomUniformIntProvider.STREAM_CODEC);
+	public static final IntProvider.Type<ReferenceIntProvider> REFERENCE = registerInternal("reference", ReferenceIntProvider.CODEC, ReferenceIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<SumIntProvider> SUM = registerInternal("sum", SumIntProvider.CODEC, SumIntProvider.STREAM_CODEC);
 	public static final IntProvider.Type<WeightedIntProvider> WEIGHTED = registerInternal("weighted", WeightedIntProvider.CODEC, WeightedIntProvider.STREAM_CODEC);
 
@@ -58,15 +60,17 @@ public final class KayaIntProviderTypes {
 		IntProvider.Type.ALIASES.addPathAlias("abs", ABSOLUTE);
 		IntProvider.Type.ALIASES.addPathAlias("add", SUM);
 		IntProvider.Type.ALIASES.addPathAlias("addition", SUM);
+		IntProvider.Type.ALIASES.addPathAlias("diff", DIFFERENCE);
 		IntProvider.Type.ALIASES.addPathAlias("div", QUOTIENT);
 		IntProvider.Type.ALIASES.addPathAlias("divide", QUOTIENT);
+		IntProvider.Type.ALIASES.addPathAlias("mod", MODULUS);
+		IntProvider.Type.ALIASES.addPathAlias("modulo", MODULUS);
 		IntProvider.Type.ALIASES.addPathAlias("mul", PRODUCT);
 		IntProvider.Type.ALIASES.addPathAlias("multiply", PRODUCT);
-		IntProvider.Type.ALIASES.addPathAlias("sub", DIFFERENCE);
-		IntProvider.Type.ALIASES.addPathAlias("diff", DIFFERENCE);
-		IntProvider.Type.ALIASES.addPathAlias("subtract", DIFFERENCE);
-		IntProvider.Type.ALIASES.addPathAlias("random", RANDOM_UNIFORM);
 		IntProvider.Type.ALIASES.addPathAlias("rand", RANDOM_UNIFORM);
+		IntProvider.Type.ALIASES.addPathAlias("random", RANDOM_UNIFORM);
+		IntProvider.Type.ALIASES.addPathAlias("sub", DIFFERENCE);
+		IntProvider.Type.ALIASES.addPathAlias("subtract", DIFFERENCE);
 	}
 
 	private static <P extends IntProvider> IntProvider.Type<P> registerInternal(String path, MapCodec<P> mapCodec, StreamCodec<RegistryFriendlyByteBuf, P> streamCodec) {

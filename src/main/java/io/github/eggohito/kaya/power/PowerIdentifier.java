@@ -7,6 +7,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.PrimitiveCodec;
 import io.github.eggohito.kaya.context.ContextValidatable;
 import io.github.eggohito.kaya.context.ContextValidator;
+import io.github.eggohito.kaya.context.visitor.ClearableVisitor;
 import io.github.eggohito.kaya.power.custom.MultiplePower;
 import io.github.eggohito.kaya.power.manager.PowerManager;
 import io.github.eggohito.kaya.util.MiscUtil;
@@ -23,6 +24,8 @@ import org.jetbrains.annotations.NotNull;
 import java.util.function.Supplier;
 
 public sealed interface PowerIdentifier extends StringDisplayable, ContextValidatable {
+
+	ClearableVisitor<PowerHolder<?>> VISITOR = ClearableVisitor.createThreadLocalized();
 
 	Codec<PowerIdentifier> CODEC = PrimitiveCodec.STRING.comapFlatMap(PowerIdentifier::parseAsResult, PowerIdentifier::toString);
 

@@ -25,11 +25,13 @@ public final class KayaFloatProviderTypes {
 	public static final FloatProvider.Type<LinearInterpolatedFloatProvider> LINEAR_INTERPOLATED = registerInternal("linear_interpolated", LinearInterpolatedFloatProvider.CODEC, LinearInterpolatedFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<MaxFloatProvider> MAX = registerInternal("max", MaxFloatProvider.CODEC, MaxFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<MinFloatProvider> MIN = registerInternal("min", MinFloatProvider.CODEC, MinFloatProvider.STREAM_CODEC);
+	public static final FloatProvider.Type<ModulusFloatProvider> MODULUS = registerInternal("modulus", ModulusFloatProvider.CODEC, ModulusFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<NegateFloatProvider> NEGATE = registerInternal("negate", NegateFloatProvider.CODEC, NegateFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<PowerFloatProvider> POWER = registerInternal("power", PowerFloatProvider.CODEC, PowerFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<ProductFloatProvider> PRODUCT = registerInternal("product", ProductFloatProvider.CODEC, ProductFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<QuotientFloatProvider> QUOTIENT = registerInternal("quotient", QuotientFloatProvider.CODEC, QuotientFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<RandomUniformFloatProvider> RANDOM_UNIFORM = registerInternal("random/uniform", RandomUniformFloatProvider.CODEC, RandomUniformFloatProvider.STREAM_CODEC);
+	public static final FloatProvider.Type<ReferenceFloatProvider> REFERENCE = registerInternal("reference", ReferenceFloatProvider.CODEC, ReferenceFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<RoundFloatProvider> ROUND = registerInternal("round", RoundFloatProvider.CODEC, RoundFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<SineArcFloatProvider> SINE_ARC = registerInternal("sine/arc", SineArcFloatProvider.CODEC, SineArcFloatProvider.STREAM_CODEC);
 	public static final FloatProvider.Type<SineFloatProvider> SINE = registerInternal("sine", SineFloatProvider.CODEC, SineFloatProvider.STREAM_CODEC);
@@ -76,6 +78,8 @@ public final class KayaFloatProviderTypes {
 		FloatProvider.Type.ALIASES.addPathAlias("divide", QUOTIENT);
 		FloatProvider.Type.ALIASES.addPathAlias("inv_sqrt", SQUARE_ROOT_INVERSE);
 		FloatProvider.Type.ALIASES.addPathAlias("lerp", LINEAR_INTERPOLATED);
+		FloatProvider.Type.ALIASES.addPathAlias("mod", MODULUS);
+		FloatProvider.Type.ALIASES.addPathAlias("modulo", MODULUS);
 		FloatProvider.Type.ALIASES.addPathAlias("mul", PRODUCT);
 		FloatProvider.Type.ALIASES.addPathAlias("multiply", PRODUCT);
 		FloatProvider.Type.ALIASES.addPathAlias("rand", RANDOM_UNIFORM);
