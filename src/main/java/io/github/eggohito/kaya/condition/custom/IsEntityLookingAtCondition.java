@@ -66,7 +66,7 @@ public record IsEntityLookingAtCondition(EntityProvider viewer, Target target, F
 	@Override
 	public boolean test(Context context) {
 		return viewer().getValue(context.forChild(".viewer"))
-			.flatMap(OptionalUtil.flatCheckAndCast(LivingEntity.class))
+			.flatMap(OptionalUtil.safeCast(LivingEntity.class))
 			.flatMap(viewer -> coneSize().getValue(context.forChild(".cone_size"))
 				.flatMap(coneSize -> adjustForDistance().getValue(context.forChild(".adjust_for_distance"))
 					.map(adjustForDistance -> target().isBeingLookedAt(context, viewer, coneSize, adjustForDistance, blockHandling(), fluidHandling())))).orElse(false);
