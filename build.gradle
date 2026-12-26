@@ -45,11 +45,22 @@ loom {
 	runs {
 
 		client {
+
 			runDirectory = file("run/client")
+			mixinAgent = true
+
+			jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
+
 		}
 
 		server {
+
 			runDirectory = file("run/server")
+			mixinAgent = true
+
+			jvmArguments.add("-XX:+AllowEnhancedClassRedefinition")
+			getSystemProperties().put("fabric-tag-conventions-v2.missingTagTranslationWarning", "VERBOSE")
+
 		}
 
 	}
