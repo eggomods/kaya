@@ -17,6 +17,7 @@ import com.mojang.serialization.*;
 import io.github.eggohito.kaya.Kaya;
 import io.github.eggohito.kaya.duck.internal.RegistriesHolder;
 import io.github.eggohito.kaya.mixin.access.RegistryOpsAccessor;
+import io.github.eggohito.kaya.mixin.access.ReloadableServerRegistriesHolderAccessor;
 import io.github.eggohito.kaya.mixin.access.ServerPlayerAccessor;
 import io.github.eggohito.kaya.resource.json.JsonFileToIdConverter;
 import io.github.eggohito.kaya.resource.json.JsonWithSource;
@@ -37,6 +38,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ReloadableServerRegistries;
 import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -204,6 +206,10 @@ public class MiscUtil {
 
 	public static HolderLookup.Provider getRegistries(ReloadableServerResources resources) {
 		return ((RegistriesHolder) resources).kaya$getRegistries();
+	}
+
+	public static HolderLookup.Provider getRegistries(ReloadableServerRegistries.Holder reloadableRegistries) {
+		return ((ReloadableServerRegistriesHolderAccessor) reloadableRegistries).getRegistries();
 	}
 
 	public static DataResult<CompoundTag> asCompoundTag(Tag tag) {

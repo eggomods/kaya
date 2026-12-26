@@ -128,7 +128,7 @@ public class ConditionCommand {
 			String path = ConditionManager.getInstance().getKeyAsResult(condition).mapOrElse(id -> "{\"" + id + "\"}", error -> "{type: \"" + Util.getRegisteredName(KayaRegistries.CONDITION_TYPE, condition.getType()) + "\"}");
 
 			Reporter reporter = new Reporter(path);
-			ContextValidator validator = new ContextValidator(COMMAND_PARAMETERS.merge(parameters.forValidation()), reporter).withResolver(source.registryAccess());
+			ContextValidator validator = new ContextValidator(COMMAND_PARAMETERS.merge(parameters.forValidation()), reporter).withResolver(MiscUtil.getRegistries(source.getServer().reloadableRegistries()));
 
 			condition.validate(validator);
 

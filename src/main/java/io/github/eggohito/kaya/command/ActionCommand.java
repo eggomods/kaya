@@ -120,7 +120,7 @@ public class ActionCommand {
 				String path = ActionManager.getInstance().getKeyAsResult(action).mapOrElse(id -> "{\"" + id + "\"}", ignored -> "{type: \"" + Util.getRegisteredName(KayaRegistries.ACTION_TYPE, action.getType()) + "\"}");
 				Reporter reporter = new Reporter(path);
 
-				ContextValidator validator = new ContextValidator(COMMAND_PARAMETERS.merge(parameters.forValidation()), reporter).withResolver(source.registryAccess());
+				ContextValidator validator = new ContextValidator(COMMAND_PARAMETERS.merge(parameters.forValidation()), reporter).withResolver(MiscUtil.getRegistries(source.getServer().reloadableRegistries()));
 				action.validate(validator);
 
 				if (reporter.hasProblems()) {

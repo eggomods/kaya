@@ -20,6 +20,7 @@
 		"access.MobEffectInstanceAccessor",
 		"access.RegistryOpsAccessor",
 		"access.RegistryOpsAccessor$HolderLookupAdapterAccessor",
+		"access.ReloadableServerRegistriesHolderAccessor",
 		"access.ResourceKeyAccessor",
 		"access.ResourceLocationAccessor",
 		"access.ServerPlayerAccessor",
