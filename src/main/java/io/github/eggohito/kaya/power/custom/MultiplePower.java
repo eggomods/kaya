@@ -1,6 +1,5 @@
 package io.github.eggohito.kaya.power.custom;
 
-import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -33,6 +32,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 @SuppressWarnings("UnstableApiUsage")
 public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties properties) implements Power {
@@ -169,7 +169,11 @@ public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties p
 
 		}
 
-		return false;
+		return Stream.concat(PowerHolder.MAP_CODEC.keys(JavaOps.INSTANCE), Properties.MAP_CODEC.keys(JavaOps.INSTANCE))
+			.map(Object::toString)
+			.distinct()
+			.filter(Predicate.not("value"::equals))
+			.anyMatch(key::equals);
 
 	}
 
@@ -206,20 +210,7 @@ public record MultiplePower(ImmutableSet<PowerHolder<?>> subPowers, Properties p
 		}
 
 		private static List<Pattern> makeDefaultIgnoredFields() {
-
-			ImmutableList.Builder<Pattern> builder = ImmutableList.builder();
-			PowerHolder.MAP_CODEC.keys(JavaOps.INSTANCE)
-				.map(Object::toString)
-				.filter(Predicate.not("value"::equals))
-				.distinct()
-				.map(Pattern::compile)
-				.forEach(builder::add);
-
-			builder.add(Pattern.compile("^\\$"));
-			builder.add(Pattern.compile(ResourceConditions.CONDITIONS_KEY));
-
-			return builder.build();
-
+			return List.of(Pattern.compile("^\\$"), Pattern.compile(ResourceConditions.CONDITIONS_KEY));
 		}
 
 	}
