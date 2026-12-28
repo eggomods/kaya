@@ -1,6 +1,6 @@
 package io.github.eggohito.kaya.mixin.impl.power.custom.inventory;
 
-import io.github.eggohito.kaya.power.custom.InventoryPower;
+import io.github.eggohito.kaya.power.custom.StandaloneInventoryPower;
 import io.github.eggohito.kaya.power.entity.Powers;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
@@ -21,7 +21,7 @@ public abstract class PlayerMixin extends LivingEntity {
 
 	@Inject(method = "dropEquipment", at = @At("TAIL"))
 	void dropPowerInventoriesOnDeath(ServerLevel level, CallbackInfo ci) {
-		Powers.getInstances(this, InventoryPower.Instance.class).forEach(instance -> instance.dropItemsOnDeath(this));
+		Powers.getInstances(this, StandaloneInventoryPower.Instance.class).forEach(instance -> instance.dropItemsOnDeath(this));
 	}
 
 }

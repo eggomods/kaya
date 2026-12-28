@@ -22,6 +22,7 @@ public final class KayaValueProviderTypes {
 		KayaItemProviderTypes.registerAll();
 		KayaNbtProviderTypes.registerAll();
 		KayaSlotProviderTypes.registerAll();
+		KayaSlotRangeProviderTypes.registerAll();
 		KayaStringProviderTypes.registerAll();
 		KayaVec3ProviderTypes.registerAll();
 	}

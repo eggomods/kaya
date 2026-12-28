@@ -3,8 +3,8 @@ package io.github.eggohito.kaya.integration;
 import io.github.eggohito.kaya.context.Context;
 import io.github.eggohito.kaya.event.KeyStateEvents;
 import io.github.eggohito.kaya.key.KeyState;
-import io.github.eggohito.kaya.power.custom.InventoryPower;
 import io.github.eggohito.kaya.power.custom.ModifyElytraFlightPower;
+import io.github.eggohito.kaya.power.custom.StandaloneInventoryPower;
 import io.github.eggohito.kaya.power.custom.TogglePower;
 import io.github.eggohito.kaya.power.custom.misc.PrioritizedPower;
 import io.github.eggohito.kaya.power.entity.Powers;
@@ -31,7 +31,7 @@ public final class PowerIntegrations {
 
 	private static void openInventoryOnKeyHeld(Player player, KeyState previous, KeyState current) {
 
-		for (var instance : new PrioritizedPower.InstanceCollection<>(player, InventoryPower.Instance.class)) {
+		for (var instance : new PrioritizedPower.InstanceCollection<>(player, StandaloneInventoryPower.Instance.class)) {
 
 			Context context = instance.createHolderContext(player);
 

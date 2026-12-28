@@ -29,6 +29,7 @@ import io.github.eggohito.kaya.provider.custom.nbt.NbtProvider;
 import io.github.eggohito.kaya.provider.custom.number.FloatProvider;
 import io.github.eggohito.kaya.provider.custom.number.IntProvider;
 import io.github.eggohito.kaya.provider.custom.slot.SlotProvider;
+import io.github.eggohito.kaya.provider.custom.slot_range.SlotRangeProvider;
 import io.github.eggohito.kaya.provider.custom.string.StringProvider;
 import io.github.eggohito.kaya.provider.custom.vec3.Vec3Provider;
 import io.github.eggohito.kaya.tag.NestedTag;
@@ -59,6 +60,7 @@ public final class KayaRegistryKeys {
 	public static final ResourceKey<Registry<ItemProvider>> ITEM_PROVIDER = create("provider/item");
 	public static final ResourceKey<Registry<NbtProvider>> NBT_PROVIDER = create("provider/nbt");
 	public static final ResourceKey<Registry<SlotProvider>> SLOT_PROVIDER = create("provider/slot");
+	public static final ResourceKey<Registry<SlotRangeProvider>> SLOT_RANGE_PROVIDER = create("provider/slot_range");
 	public static final ResourceKey<Registry<StringProvider>> STRING_PROVIDER = create("provider/string");
 	public static final ResourceKey<Registry<Vec3Provider>> VEC3_PROVIDER = create("provider/vec3");
 
@@ -79,6 +81,7 @@ public final class KayaRegistryKeys {
 	public static final ResourceKey<Registry<ItemProvider.Type<?>>> ITEM_PROVIDER_TYPE = create("type/provider/item");
 	public static final ResourceKey<Registry<NbtProvider.Type<?>>> NBT_PROVIDER_TYPE = create("type/provider/nbt");
 	public static final ResourceKey<Registry<SlotProvider.Type<?>>> SLOT_PROVIDER_TYPE = create("type/provider/slot");
+	public static final ResourceKey<Registry<SlotRangeProvider.Type<?>>> SLOT_RANGE_PROVIDER_TYPE = create("type/provider/slot_range");
 	public static final ResourceKey<Registry<StringProvider.Type<?>>> STRING_PROVIDER_TYPE = create("type/provider/string");
 	public static final ResourceKey<Registry<Vec3Provider.Type<?>>> VEC3_PROVIDER_TYPE = create("type/provider/vec3");
 

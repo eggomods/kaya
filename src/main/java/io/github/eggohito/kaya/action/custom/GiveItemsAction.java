@@ -12,6 +12,7 @@ import io.github.eggohito.kaya.provider.custom.entity.EntityProvider;
 import io.github.eggohito.kaya.registry.KayaActionTypes;
 import io.github.eggohito.kaya.util.IndexedStack;
 import io.github.eggohito.kaya.util.InventoryUtil;
+import io.github.eggohito.kaya.util.ItemUtil;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -70,7 +71,7 @@ public record GiveItemsAction(Action giveAction, List<IndexedStack> stacks, Enti
 		giveLoop:
 		for (var indexedStack : stacks()) {
 
-			SlotAccess givenStackAccess = InventoryUtil.createSingletonSlot(indexedStack.stack());
+			SlotAccess givenStackAccess = ItemUtil.createSlot(indexedStack.stack());
 			Context itemContext = new Context.Builder(context)
 				.withRequired(GIVEN_SLOT, givenStackAccess)
 				.withRequired(GIVEN_ITEM, givenStackAccess.get())
