@@ -75,7 +75,7 @@ import java.util.function.*;
 
 public class MiscUtil {
 
-	private static final Iterable<?> EMPTY_ITERABLE = () -> new AbstractIterator<>() {
+	private static final Iterator<?> EMPTY_ITERATOR = new AbstractIterator<>() {
 
 		@Override
 		protected Object computeNext() {
@@ -83,6 +83,8 @@ public class MiscUtil {
 		}
 
 	};
+
+	private static final Iterable<?> EMPTY_ITERABLE = MiscUtil::emptyIterator;
 
 	public static final ImmutableMap<String, InteractionHand> HANDS = ImmutableMap.of(
 		"mainhand", InteractionHand.MAIN_HAND,
@@ -555,6 +557,11 @@ public class MiscUtil {
 
 	public static char unsafelyAssumeStringAsCharacter(String string) {
 		return validateStringAsCharacter(string).getOrThrow();
+	}
+
+	public static <T> Iterator<T> emptyIterator() {
+		//noinspection unchecked
+		return (Iterator<T>) EMPTY_ITERATOR;
 	}
 
 	public static <T> Iterable<T> emptyIterable() {

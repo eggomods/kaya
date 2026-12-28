@@ -24,6 +24,7 @@ import io.github.eggohito.kaya.provider.custom.nbt.NbtProvider;
 import io.github.eggohito.kaya.provider.custom.number.FloatProvider;
 import io.github.eggohito.kaya.provider.custom.number.IntProvider;
 import io.github.eggohito.kaya.provider.custom.slot.SlotProvider;
+import io.github.eggohito.kaya.provider.custom.slot_range.SlotRangeProvider;
 import io.github.eggohito.kaya.provider.custom.string.StringProvider;
 import io.github.eggohito.kaya.provider.custom.vec3.Vec3Provider;
 import net.fabricmc.fabric.api.event.registry.FabricRegistryBuilder;
@@ -50,6 +51,7 @@ public final class KayaRegistries {
 	public static final Registry<ItemProvider.Type<?>> ITEM_PROVIDER_TYPE = create(KayaRegistryKeys.ITEM_PROVIDER_TYPE);
 	public static final Registry<NbtProvider.Type<?>> NBT_PROVIDER_TYPE = create(KayaRegistryKeys.NBT_PROVIDER_TYPE);
 	public static final Registry<SlotProvider.Type<?>> SLOT_PROVIDER_TYPE = create(KayaRegistryKeys.SLOT_PROVIDER_TYPE);
+	public static final Registry<SlotRangeProvider.Type<?>> SLOT_RANGE_PROVIDER_TYPE = create(KayaRegistryKeys.SLOT_RANGE_PROVIDER_TYPE);
 	public static final Registry<StringProvider.Type<?>> STRING_PROVIDER_TYPE = create(KayaRegistryKeys.STRING_PROVIDER_TYPE);
 	public static final Registry<Vec3Provider.Type<?>> VEC3_PROVIDER_TYPE = create(KayaRegistryKeys.VEC3_PROVIDER_TYPE);
 

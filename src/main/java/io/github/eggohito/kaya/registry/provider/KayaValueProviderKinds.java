@@ -17,6 +17,7 @@ import io.github.eggohito.kaya.provider.custom.nbt.NbtProvider;
 import io.github.eggohito.kaya.provider.custom.number.FloatProvider;
 import io.github.eggohito.kaya.provider.custom.number.IntProvider;
 import io.github.eggohito.kaya.provider.custom.slot.SlotProvider;
+import io.github.eggohito.kaya.provider.custom.slot_range.SlotRangeProvider;
 import io.github.eggohito.kaya.provider.custom.string.StringProvider;
 import io.github.eggohito.kaya.provider.custom.vec3.Vec3Provider;
 import io.github.eggohito.kaya.registry.KayaRegistries;
@@ -43,6 +44,7 @@ public final class KayaValueProviderKinds {
 	public static final ValueProvider.Kind<ItemProvider> ITEM = registerInternal("item", KayaRegistryKeys.ITEM_PROVIDER, ItemProvider.CODEC, ItemProvider.STREAM_CODEC, KayaContextParameterTypes.ITEM);
 	public static final ValueProvider.Kind<NbtProvider> NBT = registerInternal("nbt", KayaRegistryKeys.NBT_PROVIDER, NbtProvider.CODEC, NbtProvider.STREAM_CODEC, KayaContextParameterTypes.NBT);
 	public static final ValueProvider.Kind<SlotProvider> SLOT = registerInternal("slot", KayaRegistryKeys.SLOT_PROVIDER, SlotProvider.CODEC, SlotProvider.STREAM_CODEC, KayaContextParameterTypes.SLOT);
+	public static final ValueProvider.Kind<SlotRangeProvider> SLOT_RANGE = registerInternal("slot_range", KayaRegistryKeys.SLOT_RANGE_PROVIDER, SlotRangeProvider.CODEC, SlotRangeProvider.STREAM_CODEC, KayaContextParameterTypes.SLOT_RANGE);
 	public static final ValueProvider.Kind<StringProvider> STRING = registerInternal("string", KayaRegistryKeys.STRING_PROVIDER, StringProvider.CODEC, StringProvider.STREAM_CODEC, KayaContextParameterTypes.STRING);
 	public static final ValueProvider.Kind<Vec3Provider> VEC3 = registerInternal("vec3", KayaRegistryKeys.VEC3_PROVIDER, Vec3Provider.CODEC, Vec3Provider.STREAM_CODEC, KayaContextParameterTypes.VEC3);
 

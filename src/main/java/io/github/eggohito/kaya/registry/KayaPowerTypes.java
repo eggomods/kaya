@@ -187,10 +187,10 @@ public final class KayaPowerTypes {
 		UnaryOperator.identity()
 	);
 
-	public static final Power.Type<InventoryPower> INVENTORY = registerInternal(
+	public static final Power.Type<StandaloneInventoryPower> INVENTORY = registerInternal(
 		"inventory",
-		InventoryPower.CODEC,
-		InventoryPower.STREAM_CODEC,
+		StandaloneInventoryPower.CODEC,
+		StandaloneInventoryPower.STREAM_CODEC,
 		UnaryOperator.identity()
 	);
 
