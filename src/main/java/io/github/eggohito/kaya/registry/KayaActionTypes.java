@@ -29,6 +29,7 @@ public final class KayaActionTypes {
 	public static final Action.Type<DamageEntityAction> DAMAGE_ENTITY = registerInternal("damage_entity", DamageEntityAction.CODEC, DamageEntityAction.STREAM_CODEC);
 	public static final Action.Type<DamageItemAction> DAMAGE_ITEM = registerInternal("damage_item", DamageItemAction.CODEC, DamageItemAction.STREAM_CODEC);
 	public static final Action.Type<DismountAction> DISMOUNT = registerInternal("dismount", DismountAction.CODEC, DismountAction.STREAM_CODEC);
+	public static final Action.Type<DropItemsAction> DROP_ITEMS = registerInternal("drop_items", DropItemsAction.CODEC, DropItemsAction.STREAM_CODEC);
 	public static final Action.Type<EmitGameEventAction> EMIT_GAME_EVENT = registerInternal("emit_game_event", EmitGameEventAction.CODEC, EmitGameEventAction.STREAM_CODEC);
 	public static final Action.Type<ExecuteCommandAction> EXECUTE_COMMAND = registerInternal("execute_command", ExecuteCommandAction.CODEC, ExecuteCommandAction.STREAM_CODEC);
 	public static final Action.Type<ExhaustAction> EXHAUST = registerInternal("exhaust", ExhaustAction.CODEC, ExhaustAction.STREAM_CODEC);
@@ -39,12 +40,14 @@ public final class KayaActionTypes {
 	public static final Action.Type<GrantPowerAction> GRANT_POWER = registerInternal("grant_power", GrantPowerAction.CODEC, GrantPowerAction.STREAM_CODEC);
 	public static final Action.Type<ModifyBlockStatePropertyAction> MODIFY_BLOCK_STATE_PROPERTY = registerInternal("modify_block_state_property", ModifyBlockStatePropertyAction.CODEC, ModifyBlockStatePropertyAction.STREAM_CODEC);
 	public static final Action.Type<ModifyItemAction> MODIFY_ITEM = registerInternal("modify_item", ModifyItemAction.CODEC, ModifyItemAction.STREAM_CODEC);
+	public static final Action.Type<ProcessItemsAction> PROCESS_ITEMS = registerInternal("process_items", ProcessItemsAction.CODEC, ProcessItemsAction.STREAM_CODEC);
 	public static final Action.Type<MountAction> MOUNT = registerInternal("mount", MountAction.CODEC, MountAction.STREAM_CODEC);
 	public static final Action.Type<PlaceBlockAction> PLACE_BLOCK = registerInternal("place_block", PlaceBlockAction.CODEC, PlaceBlockAction.STREAM_CODEC);
 	public static final Action.Type<PlaySoundAction> PLAY_SOUND = registerInternal("play_sound", PlaySoundAction.CODEC, PlaySoundAction.STREAM_CODEC);
 	public static final Action.Type<ProvideContextAction> PROVIDE_CONTEXT = registerInternal("provide_context", ProvideContextAction.CODEC, ProvideContextAction.STREAM_CODEC);
 	public static final Action.Type<RandomChanceAction> RANDOM_CHANCE = registerInternal("random_chance", RandomChanceAction.CODEC, RandomChanceAction.STREAM_CODEC);
 	public static final Action.Type<RemovePowerAction> REMOVE_POWER = registerInternal("remove_power", RemovePowerAction.CODEC, RemovePowerAction.STREAM_CODEC);
+	public static final Action.Type<ReplaceItemsAction> REPLACE_ITEMS = registerInternal("replace_items", ReplaceItemsAction.CODEC, ReplaceItemsAction.STREAM_CODEC);
 	public static final Action.Type<RevokeAllPowersAction> REVOKE_ALL_POWERS = registerInternal("revoke_all_powers", RevokeAllPowersAction.CODEC, RevokeAllPowersAction.STREAM_CODEC);
 	public static final Action.Type<RevokePowerAction> REVOKE_POWER = registerInternal("revoke_power", RevokePowerAction.CODEC, RevokePowerAction.STREAM_CODEC);
 	public static final Action.Type<SetEntityOnFireAction> SET_ENTITY_ON_FIRE = registerInternal("set_entity_on_fire", SetEntityOnFireAction.CODEC, SetEntityOnFireAction.STREAM_CODEC);

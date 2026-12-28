@@ -14,30 +14,19 @@ import org.jetbrains.annotations.Nullable;
 
 public final class InventoryUtil {
 
+	/**
+	 *  Use {@link ItemUtil#createSlot(ItemStack)} instead.
+	 */
+	@Deprecated(forRemoval = true)
 	public static SlotAccess createSingletonSlot(ItemStack stack) {
-		return new SlotAccess() {
-
-			ItemStack cachedStack = stack.copy();
-
-			@Override
-			public @NotNull ItemStack get() {
-				return cachedStack;
-			}
-
-			@Override
-			public boolean set(ItemStack stack) {
-				this.cachedStack = stack.copy();
-				return true;
-			}
-
-		};
+		return ItemUtil.createSlot(stack);
 	}
 
-	public static void dropItem(ServerLevel serverWorld, Entity thrower, ItemStack stack, boolean throwRandomly, boolean retainOwnership) {
+	public static void dropItem(ServerLevel serverWorld, @NotNull Entity thrower, ItemStack stack, boolean throwRandomly, boolean retainOwnership) {
 		dropItem(serverWorld, thrower, stack, throwRandomly, retainOwnership, 40);
 	}
 
-	public static void dropItem(ServerLevel serverWorld, Entity thrower, ItemStack stack, boolean throwRandomly, boolean retainOwnership, int pickupDelay) {
+	public static void dropItem(ServerLevel serverWorld, @NotNull Entity thrower, ItemStack stack, boolean throwRandomly, boolean retainOwnership, int pickupDelay) {
 
 		if (stack.isEmpty()) {
 			return;

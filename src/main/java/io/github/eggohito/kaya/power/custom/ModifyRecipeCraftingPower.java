@@ -17,7 +17,7 @@ import io.github.eggohito.kaya.power.Power;
 import io.github.eggohito.kaya.power.custom.misc.PrioritizedPower;
 import io.github.eggohito.kaya.registry.KayaPowerTypes;
 import io.github.eggohito.kaya.util.CachedBlock;
-import io.github.eggohito.kaya.util.InventoryUtil;
+import io.github.eggohito.kaya.util.ItemUtil;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -118,7 +118,7 @@ public record ModifyRecipeCraftingPower(Optional<ResourceKey<Recipe<?>>> recipe,
 		}
 
 		Map<ModifyRecipeCraftingPower.Instance, Context> modifyingInstances = new Object2ObjectArrayMap<>();
-		SlotAccess assembledItemSlot = InventoryUtil.createSingletonSlot(assembledItem);
+		SlotAccess assembledItemSlot = ItemUtil.createSlot(assembledItem);
 
 		for (var instance : new PrioritizedPower.InstanceCollection<>(crafter, Instance.class, instance -> instance.matches(recipeHolder))) {
 
@@ -142,7 +142,7 @@ public record ModifyRecipeCraftingPower(Optional<ResourceKey<Recipe<?>>> recipe,
 			return takenItem;
 		}
 
-		SlotAccess takenItemSlot = InventoryUtil.createSingletonSlot(takenItem);
+		SlotAccess takenItemSlot = ItemUtil.createSlot(takenItem);
 		var entries = powerCrafting.kaya$getModifyingInstances().entrySet();
 
 		for (var entry : entries) {
